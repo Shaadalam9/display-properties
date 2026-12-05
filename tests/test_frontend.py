@@ -114,3 +114,16 @@ def test_server_refuses_saves_without_a_valid_session(tmp_path):
         assert post(url, rows, token) == 200
     doc = json.loads(data.read_text())
     assert doc["session"] == session_id and doc["started"] == int(started) and doc["received"] >= int(started)
+
+
+@pytest.mark.skipif(bool(server_available()), reason=server_available() or "server available")
+def test_each_campaign_has_its_own_plan_counter(tmp_path):
+    """One recruitment campaign per participant region (Mark Colley, 2026-12-05): each starts at
+    plan 0, unknown or missing campaigns share one counter, and debug sessions take no plan."""
+    def plan(url, query=""):
+        return json.loads(urllib.request.urlopen(f"{url}/session{query}", timeout=5).read())["plan"]
+    with server(tmp_path / "entries.jsonl") as url:
+        got = [plan(url, "?campaign=sas"), plan(url, "?campaign=sas"), plan(url, "?campaign=eca"),
+               plan(url), plan(url, "?campaign=nonsense"), plan(url, "?campaign=sas&debug=true"),
+               plan(url, "?campaign=sas")]
+    assert got == [0, 1, 0, 0, 1, None, 2]

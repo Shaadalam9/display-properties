@@ -329,6 +329,9 @@ URL parameters:
 * `worker_code=<code>`: participant code to store with the data and show on the finish page. `PROLIFIC_PID` is used
   when present; otherwise a random 14-character code is made.
 * `platform=<name>`: recruitment platform, stored with the data (e.g. `platform=microworkers`).
+* `campaign=<id>`: recruitment campaign, one per participant region (`campaigns` in `default.config`). The server
+  keeps one plan counter per campaign, so each region's participants get plans 0, 1, 2, ... and are balanced on their
+  own; links without a known campaign share one counter. Stored with the data.
 
 **Hosting.** The live study runs on Heroku with a MongoDB database, as
 [ehmi-vehicles](https://github.com/bazilinskyy/ehmi-vehicles) does. `app.js` serves the experiment and the clips and
@@ -338,7 +341,7 @@ committed code plus the clips the design needs (about 260 MB) straight to the He
 
 **Recruitment on Microworkers.** The campaign text and settings are in
 [docs/microworkers_campaign.md](docs/microworkers_campaign.md); the draft pre-registration, written from the code
-and settings, is [docs/preregistration.md](docs/preregistration.md). Give the campaign the link `https://<app>.herokuapp.com/?platform=microworkers` and ask for the
+and settings, is [docs/preregistration.md](docs/preregistration.md). Run one campaign per participant region and give each the link `https://<app>.herokuapp.com/?platform=microworkers&campaign=<id>` (ids in the table in that file), and ask for the
 completion code as proof. The link carries no worker ID: every participant gets a random code, which the finish page
 shows (and the attention-fail page too, for the partial payment), so only Microworkers can link a code to a worker. To
 approve submissions:

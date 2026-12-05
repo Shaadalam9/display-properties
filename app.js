@@ -135,18 +135,28 @@ app.get('/finish_fail', page('finish_fail.html'));
 // counterbalanced design; drawing a plan at random in each browser would not be. The counter
 // lives in the database (collection "counters"), or next to the local data file. Debug sessions
 // get a random plan and leave the counter alone.
-const N_PLANS = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'design.json'), 'utf8')).plans.length;
-const COUNTER_FILE = path.join(path.dirname(LOCAL_FILE), 'plan.counter');
+// Each recruitment campaign (one per participant region, link parameter campaign=<id>, listed in
+// design.json) has its own counter, so every region starts at plan 0 and is balanced on its own;
+// links without a known campaign share the counter "plan".
+const DESIGN = JSON.parse(fs.readFileSync(path.join(PUBLIC, 'design.json'), 'utf8'));
+const N_PLANS = DESIGN.plans.length;
+const CAMPAIGNS = DESIGN.campaigns || {};
 
-async function nextPlan() {
+function counterName(campaign) {
+    return Object.prototype.hasOwnProperty.call(CAMPAIGNS, campaign) ? 'plan:' + campaign : 'plan';
+}
+
+async function nextPlan(campaign) {
+    const name = counterName(campaign);
     if (Entry) {
         const counter = await mongoose.connection.collection('counters').findOneAndUpdate(
-            { _id: 'plan' }, { $inc: { n: 1 } }, { upsert: true, returnDocument: 'after' });
+            { _id: name }, { $inc: { n: 1 } }, { upsert: true, returnDocument: 'after' });
         const doc = counter && counter.value !== undefined ? counter.value : counter;
         return (doc.n - 1) % N_PLANS;
     }
-    const n = fs.existsSync(COUNTER_FILE) ? Number(fs.readFileSync(COUNTER_FILE, 'utf8')) || 0 : 0;
-    fs.writeFileSync(COUNTER_FILE, String(n + 1));
+    const file = path.join(path.dirname(LOCAL_FILE), name.replace(':', '.') + '.counter');
+    const n = fs.existsSync(file) ? Number(fs.readFileSync(file, 'utf8')) || 0 : 0;
+    fs.writeFileSync(file, String(n + 1));
     return n % N_PLANS;
 }
 
@@ -154,7 +164,7 @@ app.get('/session', async (request, response) => {
     let plan = null;
     if (!/^true$/i.test(String(request.query.debug || ''))) {
         try {
-            plan = await nextPlan();
+            plan = await nextPlan(String(request.query.campaign || ''));
         } catch (err) {
             console.error('could not assign a plan, the page draws one', err);
         }

@@ -29,7 +29,7 @@ var STUDY_TEXT = {
         'If the study is ended early because of incorrect answers to the screening questions, you receive a ' +
         'partial payment.</p>' +
         '<p><strong>Your data.</strong> We record your answers, response times, age, gender, nationality, country of ' +
-        'residence, driving experience and the type of browser and screen. ' +
+        'residence, the country you have lived in the longest, driving experience and the type of browser and screen. ' +
         '<strong>Colour vision</strong> is health data, so we ask about it only if you agree separately below; ' +
         'you can take part without it, and you may still choose "prefer not to say". We use it only to check ' +
         'whether people with a colour vision deficiency see the colours of the display differently. We do not ask for your name, email address or exact location. Your IP address is stored ' +

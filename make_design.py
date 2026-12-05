@@ -52,6 +52,9 @@ def main() -> None:
 
     n_trials = len(design["bws"]["versions"][0])
     print(f"Wrote {out.relative_to(PROJECT_ROOT)}")
+    if design.get("campaigns"):
+        print(f"  campaigns (link parameter campaign=<id>): "
+              + ", ".join(f"{k} = {v}" for k, v in design["campaigns"].items()))
     print(f"  {len(properties)} properties, {len(design['scenes'])} scenes")
     print(f"  BWS: {len(design['bws']['versions'])} versions x {n_trials} trials "
           f"of {design['bws']['items_per_trial']} properties")

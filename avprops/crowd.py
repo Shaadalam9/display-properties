@@ -96,6 +96,7 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             "design_generated_at": first.get("design_generated_at"),
             "debug": any(bool(t.get("debug")) for t in trials),
             "platform": first.get("platform", ""),
+            "campaign": first.get("campaign", ""),
             "prolific_study_id": first.get("prolific_study_id", ""),
             "prolific_session_id": first.get("prolific_session_id", ""),
             "consent": False,

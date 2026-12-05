@@ -185,7 +185,8 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
         country = str(rng.choice(COUNTRIES))
         cvd = bool(rng.random() < truth["_global"]["cvd_share"])
         add("demographics", response={"age": "30"})
-        add("demographics", response={"nationality": country, "country_residence": country})
+        add("demographics", response={"nationality": country, "country_residence": country,
+                                      "country_longest": country})
         add("demographics", response={"gender": "Female", "colour_vision_deficiency": "Yes" if cvd else "No"})
         for q in design["questionnaires"]:
             n_labels = len(q["labels"])

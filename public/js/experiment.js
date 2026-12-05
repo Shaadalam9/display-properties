@@ -17,6 +17,8 @@
 //   worker_code=<code>  code of the participant (PROLIFIC_PID is used when present;
 //                       otherwise a random one is made and shown on the finish page)
 //   platform=<name>     recruitment platform, stored with the data (e.g. microworkers)
+//   campaign=<id>       recruitment campaign = participant region (design.json "campaigns"); the
+//                       server keeps one plan counter per campaign, stored with the data
 //
 // On Microworkers the link carries no worker ID: each participant gets a random code, shows
 // it as the completion code at the end (also after failing the attention checks, for the
@@ -169,6 +171,7 @@ function buildTimeline(design, assigned_plan) {
         design_generated_at: design.generated_at,
         debug: debug,
         platform: getUrlParameter('platform') || (getUrlParameter('PROLIFIC_PID') ? 'prolific' : ''),
+        campaign: getUrlParameter('campaign') || '',
         prolific_study_id: getUrlParameter('STUDY_ID') || '',
         prolific_session_id: getUrlParameter('SESSION_ID') || ''
     });
@@ -298,7 +301,8 @@ function buildTimeline(design, assigned_plan) {
         type: jsPsychSurveyHtmlForm,
         preamble: '<h1>About you</h1>',
         html: '<div class="questions"><p class="q">Nationality</p>' + countrySelect('nationality') +
-            '<p class="q">Country you currently live in</p>' + countrySelect('country_residence') + '</div>',
+            '<p class="q">Country you currently live in</p>' + countrySelect('country_residence') +
+            '<p class="q">Country you have lived in the longest</p>' + countrySelect('country_longest') + '</div>',
         button_label: 'Continue',
         data: { task: 'demographics' }
     });
@@ -558,7 +562,7 @@ function getJson(url) {
     });
 }
 
-Promise.all([getJson('design.json'), getJson('session' + (debug ? '?debug=true' : ''))])
+Promise.all([getJson('design.json'), getJson('session?' + new URLSearchParams({ debug: debug ? 'true' : '', campaign: getUrlParameter('campaign') || '' }))])
     .then(function(loaded) {
         session_token = loaded[1].token;
         jsPsych.run(buildTimeline(loaded[0], loaded[1].plan));

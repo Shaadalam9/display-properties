@@ -7,13 +7,31 @@ Text and settings for the campaign, pilot first. Fill in the **[brackets]**; the
 | Setting | Pilot | Main study |
 |---|---|---|
 | Campaign type | Basic campaign | Basic campaign |
-| Positions | 20 | in batches of about 200, until 600 usable participants (see `docs/preregistration.md`, section 3) |
+| Campaigns | one per region (below), launched together, same pay and settings | same |
+| Positions | about 10 per region | in batches of about 200, until 600 usable participants (see `docs/preregistration.md`, section 3) |
 | Payment per task | **[amount]** | **[amount]** |
 | Time to finish (worker) | 60 minutes | 60 minutes |
-| Countries | all, except China, Russia, Iran, North Korea | same |
-| Study link | `https://[app].herokuapp.com/?platform=microworkers` | same |
+| Countries | the region's countries (World Bank regions, `study/regions.json`), except China, Russia, Iran, North Korea | same |
+| Study link | `https://display-properties-bc5fda9a940d.herokuapp.com/?platform=microworkers&campaign=<id>` | same |
 | `study_id` in `default.config` | `av_display_properties_pilot` (then `make_design.py`) | `av_display_properties_v1` |
 | Proof | text field: the completion code | same |
+
+**One campaign per participant region** (Mark Colley, 2026-12-05). Each campaign is limited to the countries of
+one World Bank region and its link carries that region's `campaign` id; the server keeps one plan counter per campaign,
+so each region is counterbalanced on its own. Every region has at least one clip country; Sub-Saharan Africa has none
+and gets no campaign.
+
+| `campaign` | Region | Clip countries |
+|---|---|---|
+| `eca` | Europe & Central Asia | Netherlands, Spain |
+| `sas` | South Asia | India |
+| `eap` | East Asia & Pacific | Japan, Vietnam, Australia |
+| `mena` | Middle East, North Africa, Afghanistan & Pakistan | Egypt |
+| `nam` | North America | USA |
+| `lac` | Latin America & Caribbean | Mexico |
+
+Report the exclusion rate per region. Quotas per region are set after the pilot (recruitment speed, cost and usable
+rate per region).
 
 The link carries no worker ID: the study makes a random completion code for each participant and shows it at the
 end. Only Microworkers can link a code to a worker.

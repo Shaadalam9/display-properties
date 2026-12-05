@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 AGE_BANDS = [(18, 24), (25, 34), (35, 44), (45, 54), (55, 64), (65, 99)]
-DEMOGRAPHICS = ("gender", "nationality", "country_residence", "licence", "car_frequency",
+DEMOGRAPHICS = ("gender", "nationality", "country_residence", "country_longest", "licence", "car_frequency",
                 "automation_experience", "av_ride", "ar_familiarity", "colour_vision_deficiency")
 
 

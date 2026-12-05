@@ -45,7 +45,7 @@ STEP = r"""() => {
     return click('#jspsych-survey-html-form-next') ? 'pair' : 'pair-waiting';
   }
   if (q('select[name="nationality"]')) {
-    q('select[name="nationality"]').value = 'NL'; q('select[name="country_residence"]').value = 'NL';
+    all('#jspsych-content select').forEach(sel => { sel.value = 'NL'; });
     click('#jspsych-survey-html-form-next'); return 'countries';
   }
   if (q('.jspsych-survey-likert-statement')) {

@@ -420,6 +420,60 @@ def test_plans_are_counterbalanced(design):
         assert all(k >= 2 for k in catch) and not any(b - a == 1 for a, b in zip(catch, catch[1:]))
 
 
+def test_every_campaign_is_balanced_on_its_own(design):
+    """Each campaign (participant region) gets plans 0, 1, 2, ... from its own counter, so each
+    region's participants are a prefix of the plan list. Every prefix must be balanced, not only
+    the full list: BWS versions not repeated within a block, compared properties and their scenes
+    within one participant of each other, and the high level on side A in half of each property's
+    pairs (within one)."""
+    from collections import Counter
+    from avprops.design import expand_plan
+    plans = [expand_plan(raw, design) for raw in design["plans"]]
+    kind = {p["id"]: p["type"] for p in design["properties"]}
+    n_versions = len(design["bws"]["versions"])
+    versions = [p["bws_version"] for p in plans]
+    assert all(len(set(versions[i:i + n_versions])) == len(versions[i:i + n_versions])
+               for i in range(0, len(versions), n_versions))
+    per_property = design["ab"]["scenes_per_property"]
+    for n in range(1, min(len(plans), 200) + 1):
+        real = [q for p in plans[:n] for q in p["pairs"] if not q["catch"] and q["property"] != "no_display"]
+        for categorical, size in ((False, per_property), (True, 1)):
+            group = [k for k in kind if (kind[k] == "categorical") == categorical]
+            counts = Counter(q["property"] for q in real if q["property"] in group)
+            assert max(counts.get(k, 0) for k in group) - min(counts.get(k, 0) for k in group) <= size, n
+        for prop, allowed in design["ab"]["scenes"].items():
+            scenes = Counter(q["scene"] for q in real if q["property"] == prop)
+            assert max(scenes.get(s, 0) for s in allowed) - min(scenes.get(s, 0) for s in allowed) <= 1, (n, prop)
+        on_a, total = Counter(), Counter()
+        for q in real:
+            if q["a_level"] in ("high", "low"):
+                total[q["property"]] += 1
+                on_a[q["property"]] += q["a_level"] == "high"
+        assert all(abs(on_a[k] - total[k] / 2) <= 1 for k in total), n
+
+
+def test_campaigns_need_a_clip_from_their_region(config):
+    from avprops.design import campaign_regions
+    regions = {"IN": "South Asia", "NL": "Europe & Central Asia", "KE": "Sub-Saharan Africa"}
+    assert campaign_regions({"campaigns": {"sas": "South Asia"}}, ["IN", "NL"], regions) == {"sas": "South Asia"}
+    with pytest.raises(ValueError, match="no clip"):
+        campaign_regions({"campaigns": {"ssa": "Sub-Saharan Africa"}}, ["IN", "NL"], regions)
+    with pytest.raises(ValueError, match="not a region"):
+        campaign_regions({"campaigns": {"x": "Atlantis"}}, ["IN"], regions)
+
+
+def test_region_and_driving_side_matches(config):
+    from avprops.analysis import _group_of, driving_side, region_of
+    assert (region_of("BD"), driving_side("BD")) == ("South Asia", "left")
+    assert (region_of("EG"), driving_side("JP")) == ("Middle East, North Africa, Afghanistan & Pakistan", "left")
+    scenes = {"jaipur": {"country": "IN"}, "kobe": {"country": "JP"}, "chicago": {"country": "US"}}
+    bangladeshi = {"demographics": {"country_residence": "AE", "country_longest": "BD"}}
+    group = lambda factor, scene: _group_of(factor, bangladeshi, {"scene": scene}, scenes)
+    assert [group("region_match", s) for s in scenes] == ["same region", "other region", "other region"]
+    assert [group("side_match", s) for s in scenes] == ["same side", "same side", "other side"]
+    assert [group("familiarity", s) for s in scenes] == ["other country"] * 3
+
+
 def test_simulated_sessions_follow_their_logged_plan(config, design):
     from avprops.crowd import plan_mismatches
     documents, _ = simulate(design, n=20, seed=17, config=config)

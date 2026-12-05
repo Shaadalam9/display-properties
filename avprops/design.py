@@ -10,6 +10,8 @@ position effects average out across participants.
 
 from __future__ import annotations
 
+import re
+
 import itertools
 import math
 from datetime import datetime, timezone
@@ -288,11 +290,37 @@ def expand_plan(plan: dict[str, Any], design: dict[str, Any]) -> dict[str, Any]:
     return {"bws_version": plan["bws_version"], "pairs": pairs, "comprehension": comprehension}
 
 
+def campaign_regions(config: dict[str, Any], clip_countries: list[str],
+                     regions: dict[str, str] | None) -> dict[str, str]:
+    """The campaigns of the config, {id: World Bank region}, after checking that each region exists
+    and has at least one clip country (otherwise no participant of it could see a same-region clip)."""
+    campaigns = dict(config.get("campaigns") or {})
+    if not campaigns:
+        return {}
+    if regions is None:
+        if not config.get("regions"):
+            raise ValueError("campaigns need the regions file (config 'regions')")
+        import json
+        from avprops.common import resolve
+        regions = json.loads(resolve(config["regions"]).read_text())["regions"]
+    clip_regions = {regions.get(c) for c in clip_countries if c}
+    for cid, region in campaigns.items():
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,19}", cid):
+            raise ValueError(f"campaign id {cid!r}: use lower-case letters, digits and _ (it goes into the link)")
+        if region not in set(regions.values()):
+            raise ValueError(f"campaign {cid}: {region!r} is not a region of the regions file")
+        if region not in clip_regions:
+            raise ValueError(f"campaign {cid}: no clip comes from {region}")
+    return campaigns
+
+
 def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
                  scenes: list[dict[str, Any]], checked: dict | None = None,
                  questionnaires: list[dict[str, Any]] | None = None,
-                 previews: set[str] | None = None) -> dict[str, Any]:
-    """Build the design document the participant app loads."""
+                 previews: set[str] | None = None,
+                 regions: dict[str, str] | None = None) -> dict[str, Any]:
+    """Build the design document the participant app loads. ``regions`` maps country codes to
+    World Bank regions (study/regions.json), to check the recruitment campaigns."""
     if len(properties) < 2:
         raise ValueError("at least two screened-in properties are needed")
     scene_ids = [s["id"] for s in scenes]
@@ -353,6 +381,10 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
         ],
         "attention_fail_at": int(config["attention_fail_at"]),
         "stimulus_url": config.get("stimulus_url", "stimuli/"),
+        # one recruitment campaign per participant region (Mark Colley, 2026-12-05): the link carries
+        # campaign=<id> and the server keeps one plan counter per campaign, so each region's
+        # participants get plans 0, 1, 2, ... and each region is counterbalanced on its own
+        "campaigns": campaign_regions(config, [s.get("country", "") for s in scenes], regions),
     }
     design["plans"] = build_plans(config, design, np.random.default_rng(config["bws_design_seed"] + 1))
     return design

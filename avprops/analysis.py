@@ -38,6 +38,8 @@ Alongside the selection:
 
 from __future__ import annotations
 
+import functools
+import json
 import math
 from typing import Any
 
@@ -45,7 +47,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from avprops.common import TUNABLE
+from avprops.common import PROJECT_ROOT, TUNABLE
 from avprops.crowd import mask_ips
 
 RATING_KEYS = ("understanding", "safety", "load")
@@ -362,15 +364,46 @@ def preference_by_score(records: list[dict], prop_ids: list[str], questionnaires
     return pd.DataFrame.from_dict(rows, orient="index")
 
 
+@functools.lru_cache(maxsize=1)
+def _regions() -> dict:
+    """World Bank region and driving side of each country (study/regions.json)."""
+    return json.loads((PROJECT_ROOT / "study" / "regions.json").read_text())
+
+
+def home_country(rec: dict) -> str | None:
+    """The participant's country for the cross-cultural tests: the country they lived in longest
+    (Mark Colley, 2026-12-05), or the current one in data from before that question existed."""
+    demographics = rec.get("demographics") or {}
+    return demographics.get("country_longest") or demographics.get("country_residence") or None
+
+
+def region_of(country: str | None) -> str | None:
+    return _regions()["regions"].get(country) if country else None
+
+
+def driving_side(country: str | None) -> str | None:
+    if not country:
+        return None
+    return "left" if country in _regions()["left_hand_traffic"] else "right"
+
+
 def _group_of(factor: str, rec: dict, pair: dict, scenes: dict[str, dict]) -> str | None:
     scene = scenes.get(pair["scene"], {})
     if factor == "criticality":
         return scene.get("criticality") or None
+    home, clip = home_country(rec), scene.get("country") or None
     if factor == "familiarity":
-        home = (rec.get("demographics") or {}).get("country_residence")
-        if not home or not scene.get("country"):
+        if not home or not clip:
             return None
-        return "own country" if home == scene["country"] else "other country"
+        return "own country" if home == clip else "other country"
+    if factor == "region_match":   # same World Bank region as the clip, or not
+        if not region_of(home) or not region_of(clip):
+            return None
+        return "same region" if region_of(home) == region_of(clip) else "other region"
+    if factor == "side_match":     # same driving side as the clip, or not
+        if not home or not clip:
+            return None
+        return "same side" if driving_side(home) == driving_side(clip) else "other side"
     if factor == "variant":
         return pair.get("high_variant") or None
     if factor == "colour_vision":
@@ -397,7 +430,7 @@ def subgroup_summary(records: list[dict], properties: list[dict], scenes: list[d
     scene_meta = {s["id"]: s for s in scenes}
     rows = []
     for prop in properties:
-        factors = (["criticality", "familiarity"] + (["colour_vision"] if prop.get("colour_dependent") else [])
+        factors = (["criticality", "region_match", "side_match", "familiarity"] + (["colour_vision"] if prop.get("colour_dependent") else [])
                    + (["variant"] if "variants" in prop.get("render", {}) else []))
         for factor in factors:
             groups: dict[str, list[dict]] = {}
@@ -538,6 +571,8 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "comprehension_correct": (float(np.mean([bool(c["correct"]) for c in r["comprehension"]]))
                                   if r.get("comprehension") else None),
         "country_residence": (r.get("demographics") or {}).get("country_residence"),
+        "country_longest": (r.get("demographics") or {}).get("country_longest"),
+        "region": region_of(home_country(r)), "campaign": r.get("campaign", ""),
         "nationality": (r.get("demographics") or {}).get("nationality"),
         "colour_vision_deficiency": (r.get("demographics") or {}).get("colour_vision_deficiency"),
         **questionnaire_scores(r, questionnaires),

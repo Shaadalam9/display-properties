@@ -25,11 +25,16 @@ var STUDY_TEXT = {
         'by people driving ordinary cars and are publicly available; the researchers added the display. You are ' +
         'asked to imagine that the car drives itself. ' +
         'This takes about 30 minutes. Some videos show busy traffic and pedestrians close to the car.</p>' +
+        '<p><strong>Eye tracking.</strong> While you compare videos, your webcam is used to estimate where on the ' +
+        'screen you are looking. This runs only in your browser: <strong>no video or image from your camera is ' +
+        'recorded or sent</strong>, only the estimated screen positions you looked at. You need a webcam to take ' +
+        'part. The camera is switched off when the video comparisons are done.</p>' +
         '<p><strong>Payment.</strong> You are paid through the crowdsourcing platform with the code shown at the end. ' +
         'If the study is ended early because of incorrect answers to the screening questions, you receive a ' +
         'partial payment.</p>' +
         '<p><strong>Your data.</strong> We record your answers, response times, age, gender, nationality, country of ' +
-        'residence, the country you have lived in the longest, driving experience and the type of browser and screen. ' +
+        'residence, the country you have lived in the longest, driving experience, the type of browser and screen, ' +
+        'and the screen positions you looked at during the video comparisons. ' +
         '<strong>Colour vision</strong> is health data, so we ask about it only if you agree separately below; ' +
         'you can take part without it, and you may still choose "prefer not to say". We use it only to check ' +
         'whether people with a colour vision deficiency see the colours of the display differently. We do not ask for your name, email address or exact location. Your IP address is stored ' +
@@ -87,7 +92,35 @@ var STUDY_TEXT = {
     finalComment: 'Is there anything else you would like to tell us about the display? (optional; please do not ' +
         'include your name or other details that could identify you)',
     tooSmall: 'Your screen is too small for this study. Please open the link on a computer with a screen of at least 1280 by 720 pixels.',
-    mobile: 'This study cannot be completed on a phone or tablet. Please open the link on a computer.'
+    mobile: 'This study cannot be completed on a phone or tablet. Please open the link on a computer.',
+    noCamera: 'This study needs a webcam, and none was found. Please open the link on a computer with a webcam.',
+    cameraFailed: 'The camera could not be started, so the study cannot continue. This happens when the camera is ' +
+        'used by another program or when the browser was not allowed to use it. You may close this tab.',
+    cameraIntro:
+        '<h1>Camera</h1>' +
+        '<p>Next, your browser will ask whether this page may use your camera. Please click <strong>Allow</strong>.</p>' +
+        '<p>The camera is only used to estimate where on the screen you look while you compare videos. ' +
+        'No video or image is recorded or sent. If you do not allow the camera, you cannot take part.</p>',
+    cameraPosition:
+        '<p>Position your head so that your face is in the box and the box turns <strong>green</strong>. ' +
+        'Sit about an arm\'s length from the screen, with light on your face and not behind you. ' +
+        'Try to keep your head in this position during the study.</p>',
+    calibrationIntro:
+        '<h1>Calibrating the eye tracker</h1>' +
+        '<p>Before the video comparisons, the eye tracker learns how your eyes move. Dots will appear on the screen ' +
+        'one at a time: <strong>look at each dot and click on it</strong>.</p>' +
+        '<p>Keep your head still, in the same position as before.</p>',
+    validationIntro:
+        '<h1>Checking the eye tracker</h1>' +
+        '<p>Dots will appear on the screen again. <strong>Look at each dot until it disappears.</strong> ' +
+        'You do not need to click this time.</p>',
+    recalibrationIntro:
+        '<h1>One more calibration</h1>' +
+        '<p>The eye tracker is not yet accurate enough. Please do the calibration once more: look at each dot and ' +
+        'click on it. Check that your face is well lit and that you sit as before.</p>',
+    calibrationDone:
+        '<h1>Ready</h1>' +
+        '<p>The eye tracker is set up. Please keep your head in about the same position while you compare the videos.</p>'
 };
 
 // Attention checks, as in ehmi-vehicles: shown between trials in random order; the study

@@ -32,6 +32,11 @@ STEP = r"""() => {
   if (!content) return 'waiting';
   const click = s => { const el = q(s); if (el && !el.disabled) { el.click(); return true; } return false; };
   if (click('#jspsych-fullscreen-btn')) return 'fullscreen';
+  // eye tracking with a fake camera: no face, so the camera step's button is forced on
+  const wg = q('#jspsych-wg-cont');
+  if (wg) { wg.disabled = false; wg.click(); return 'camera'; }
+  if (q('#calibration-point')) { q('#calibration-point').click(); return 'calibrate'; }
+  if (q('#webgazer-validate-container') || q('#validation-point')) return 'waiting';
   if (q('[id^="jspsych-maxdiff"]')) {
     const r = all('#jspsych-content input[type=radio]'); r[0].click(); r[r.length - 1].click();
     click('#jspsych-maxdiff-next'); return 'bws';
@@ -123,18 +128,22 @@ def server(data_file: Path) -> Iterator[str]:
         proc.wait(timeout=10)
 
 
-def run_session(url: str, worker_code: str, route: Callable | None = None, timeout_s: float = 240) -> list[str]:
+def run_session(url: str, worker_code: str, route: Callable | None = None, timeout_s: float = 240,
+                eye_tracking: bool = False) -> list[str]:
     """Take part once, from the welcome page to the finish page; returns the screens answered.
-    ``route`` (Playwright route handler) can intercept the saves, e.g. to make them fail."""
+    ``route`` (Playwright route handler) can intercept the saves, e.g. to make them fail. With
+    ``eye_tracking`` the browser gets Chromium's fake camera (a test pattern, no face)."""
     from playwright.sync_api import sync_playwright
     screens = []
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"]
+                                    if eye_tracking else [])
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.on("dialog", lambda dialog: dialog.accept())  # the "problem while saving" alert
         if route:
             page.route("**/experiment-data", route)
-        page.goto(f"{url}/?debug=true&platform=test&worker_code={worker_code}")
+        tracking = "" if eye_tracking else "&eye_tracking=false"
+        page.goto(f"{url}/?debug=true&platform=test&worker_code={worker_code}{tracking}")
         deadline = time.time() + timeout_s
         while "/finish" not in page.url:
             if time.time() > deadline:

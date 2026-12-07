@@ -380,6 +380,8 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
             for q in (questionnaires or [])
         ],
         "attention_fail_at": int(config["attention_fail_at"]),
+        # webcam eye tracking (WebGazer) during the A/B pairs; required to take part (Shadab, 2026-12-07)
+        "eye_tracking": bool(config.get("eye_tracking", False)),
         "stimulus_url": config.get("stimulus_url", "stimuli/"),
         # one recruitment campaign per participant region (Mark Colley, 2026-12-05): the link carries
         # campaign=<id> and the server keeps one plan counter per campaign, so each region's

@@ -54,9 +54,10 @@ Watch short traffic videos and tell us which display features matter to you (abo
 > Requirements:
 > 1. Use a desktop or laptop computer with a screen of at least 1280 × 720 pixels (no phone or tablet) and a recent
 >    Chrome, Firefox, Edge or Safari browser.
-> 2. You must be 18 or older.
-> 3. Take part only once. Repeated participation is not paid.
-> 4. Stay on the study page until the end: do not switch tabs. Each video pair must be watched before you can answer.
+> 2. A webcam: it estimates where on the screen you look (no video is recorded or sent).
+> 3. You must be 18 or older.
+> 4. Take part only once. Repeated participation is not paid.
+> 5. Stay on the study page until the end: do not switch tabs. Each video pair must be watched before you can answer.
 >
 > Steps:
 > 1. Open the link: https://[app].herokuapp.com/?platform=microworkers

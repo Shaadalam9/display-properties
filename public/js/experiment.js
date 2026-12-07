@@ -17,6 +17,7 @@
 //   worker_code=<code>  code of the participant (PROLIFIC_PID is used when present;
 //                       otherwise a random one is made and shown on the finish page)
 //   platform=<name>     recruitment platform, stored with the data (e.g. microworkers)
+//   eye_tracking=false  with debug=true: skip the camera, calibration and gaze recording
 //   campaign=<id>       recruitment campaign = participant region (design.json "campaigns"); the
 //                       server keeps one plan counter per campaign, stored with the data
 //
@@ -64,8 +65,12 @@ var jsPsych = initJsPsych({
     },
     on_interaction_data_update: function(data) {
         if (data.event === 'blur') blurred_trials.add(data.trial);
-    }
+    },
+    // eye tracking during the A/B pairs (WebGazer, as in bazilinskyy/trust-crowdsourced): one gaze
+    // estimate every 100 ms, in screen pixels, with the position of both videos on the screen
+    extensions: window.webgazer ? [{ type: jsPsychExtensionWebgazer, params: { sampling_interval: 100 } }] : []
 });
+if (window.webgazer) webgazer.params.faceMeshSolutionPath = 'webgazer/mediapipe/face_mesh';
 
 // Same participant code, same order of trials and stimuli.
 jsPsych.randomization.setSeed(worker_code);
@@ -127,8 +132,9 @@ function markHidden(data) {
     data.hidden = blurred_trials.has(data.trial_index);
 }
 
-function videoTag(src) {
-    return '<div class="video-wrap"><video src="' + src + '" autoplay muted loop playsinline controls></video></div>';
+function videoTag(src, id) {
+    return '<div class="video-wrap"><video' + (id ? ' id="' + id + '"' : '') + ' src="' + src +
+        '" autoplay muted loop playsinline controls></video></div>';
 }
 
 /** In debug mode, name a missing clip on screen instead of showing a black box. */
@@ -232,18 +238,24 @@ function buildTimeline(design, assigned_plan) {
         max_load_time: 300000,
         data: { task: 'preload' }
     });
+    // eye tracking is part of the study (Shadab, 2026-12-07: required, as in trust-crowdsourced);
+    // only a debug session can switch it off, with eye_tracking=false
+    var eye_tracking = !!design.eye_tracking && !!window.webgazer &&
+        !(debug && /^false$/i.test(getUrlParameter('eye_tracking') || ''));
     timeline.push({ type: jsPsychFullscreen, fullscreen_mode: true });
     if (!debug) {
         timeline.push({
             type: jsPsychBrowserCheck,
-            // only what the device check needs: browser type and screen size
-            features: ['width', 'height', 'browser', 'mobile'],
+            // only what the device check needs: browser type, screen size and (for the eye
+            // tracking) whether there is a camera
+            features: ['width', 'height', 'browser', 'mobile'].concat(eye_tracking ? ['webcam'] : []),
             minimum_width: 1280,
             minimum_height: 720,
-            inclusion_function: function(data) { return !data.mobile; },
+            inclusion_function: function(data) { return !data.mobile && (!eye_tracking || data.webcam); },
             exclusion_message: function(data) {
                 excluded = true;
-                return '<h1>Unable to participate</h1><p>' + (data.mobile ? STUDY_TEXT.mobile : STUDY_TEXT.tooSmall) + '</p>';
+                return '<h1>Unable to participate</h1><p>' +
+                    (data.mobile ? STUDY_TEXT.mobile : (eye_tracking && !data.webcam ? STUDY_TEXT.noCamera : STUDY_TEXT.tooSmall)) + '</p>';
             },
             data: { task: 'browser_check' }
         });
@@ -273,6 +285,37 @@ function buildTimeline(design, assigned_plan) {
             }
         }
     });
+
+    // --- camera: checked right after consent, so that people whose camera does not work leave early
+    if (eye_tracking) {
+        timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.cameraIntro], show_clickable_nav: true,
+                        data: { task: 'camera_intro' } });
+        timeline.push({
+            type: jsPsychCallFunction,
+            async: true,
+            func: function(done) {
+                var fail = function(reason) {
+                    excluded = true;
+                    jsPsych.data.write({ task: 'camera', camera_ok: false, reason: String(reason) });
+                    saveData(function() { jsPsych.abortExperiment('<h1>Unable to participate</h1><p>' + STUDY_TEXT.cameraFailed + '</p>'); });
+                };
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail('no getUserMedia'); return; }
+                navigator.mediaDevices.getUserMedia({ video: true }).then(function(stream) {
+                    stream.getTracks().forEach(function(track) { track.stop(); });
+                    done({ camera_ok: true });
+                }).catch(function(err) { fail(err && err.name); });
+            },
+            data: { task: 'camera' }
+        });
+        timeline.push({
+            type: jsPsychWebgazerInitCamera,
+            instructions: STUDY_TEXT.cameraPosition,
+            button_text: 'Continue',
+            data: { task: 'camera_init' }
+        });
+        // nothing is tracked until the calibration before the A/B pairs
+        timeline.push({ type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.pause(); } });
+    }
 
     // --- demographics
     timeline.push({
@@ -425,11 +468,12 @@ function buildTimeline(design, assigned_plan) {
     });
 
     var points = design.ab.scale_points;
+    var video_timing = {}, scroll_log = [];
     var ab_blocks = pair_plan.map(function(plan, i) {
         var html =
             '<h2>Compare the videos (' + (i + 1) + ' of ' + pair_plan.length + ')</h2>' +
-            '<div class="pair"><div><h3>Video A</h3>' + videoTag(pairClip(plan, plan.a_level)) + '</div>' +
-            '<div><h3>Video B</h3>' + videoTag(pairClip(plan, plan.b_level)) + '</div></div>' +
+            '<div class="pair"><div><h3>Video A</h3>' + videoTag(pairClip(plan, plan.a_level), 'video-a') + '</div>' +
+            '<div><h3>Video B</h3>' + videoTag(pairClip(plan, plan.b_level), 'video-b') + '</div></div>' +
             '<div class="questions">' +
             '<p class="q">Did you notice a difference between the displays in A and B?</p>' + choiceHtml('noticed', [['yes', 'Yes'], ['no', 'No']]) +
             '<p class="q">Which display would you prefer to have while riding in a car that drives itself?</p>' +
@@ -453,8 +497,32 @@ function buildTimeline(design, assigned_plan) {
             button_label: 'Continue',
             data: { task: 'ab', index: i, property: plan.property, scene: plan.scene, a_level: plan.a_level,
                     b_level: plan.b_level, high_variant: plan.high_variant, catch: !!plan.catch },
+            // gaze samples (webgazer_data: x, y in screen pixels, t in ms since the trial started) and
+            // the screen position of both videos (webgazer_targets)
+            extensions: eye_tracking ? [{ type: jsPsychExtensionWebgazer, params: { targets: ['#video-a', '#video-b'] } }] : [],
             on_load: function() {
                 flagMissingVideos();
+                // when each video started playing (ms since the trial started) and its length, so a
+                // gaze sample can be placed in the clip: clip time = (t - start) modulo duration
+                var loaded_at = performance.now();
+                video_timing = {};
+                // the videos' screen positions are taken once; scrolling moves them, so log it
+                scroll_log = [[0, Math.round(window.scrollY)]];
+                window.onscroll = function() {
+                    var t = Math.round(performance.now() - loaded_at), y = Math.round(window.scrollY);
+                    var last = scroll_log[scroll_log.length - 1];
+                    if (y !== last[1]) { if (t - last[0] < 50) last[1] = y; else scroll_log.push([t, y]); }
+                };
+                [['A', '#video-a'], ['B', '#video-b']].forEach(function(v) {
+                    var el = document.querySelector(v[1]);
+                    if (!el) return;
+                    el.addEventListener('playing', function() {
+                        if (!(v[0] in video_timing)) {
+                            video_timing[v[0]] = { start_ms: Math.round(performance.now() - loaded_at),
+                                                   duration_s: el.duration, width: el.videoWidth, height: el.videoHeight };
+                        }
+                    });
+                });
                 // Continue only once the clips have played through once (not in debug mode)
                 var button = document.querySelector('#jspsych-survey-html-form-next');
                 if (!debug && button && design.ab.min_view_s > 0) {
@@ -473,6 +541,9 @@ function buildTimeline(design, assigned_plan) {
                 var b_up = plan.property === 'no_display' ? plan.b_level === 'baseline' : plan.b_level === 'high';
                 data.preference = plan.catch ? null : (b_up ? towards_b : -towards_b);
                 data.importance = Number(r.importance);
+                data.video_timing = video_timing;
+                data.scroll_log = scroll_log;
+                window.onscroll = null;
                 if (design.ab.collect_ratings) {
                     var ratings = {};
                     [['A', plan.a_level], ['B', plan.b_level]].forEach(function(pair) {
@@ -528,7 +599,49 @@ function buildTimeline(design, assigned_plan) {
     timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.bwsIntro], show_clickable_nav: true });
     bws_blocks.forEach(function(block, k) { pushTrial(block, k); });
     timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.abIntro], show_clickable_nav: true });
-    ab_blocks.forEach(function(block, k) { pushTrial(block, bws_blocks.length + k); });
+    var validation = function(phase) {
+        return {
+            type: jsPsychWebgazerValidate,
+            validation_points: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
+            roi_radius: 200,
+            time_to_saccade: 1000,
+            validation_duration: 2000,
+            data: { task: 'validate', phase: phase }
+        };
+    };
+    if (eye_tracking) {
+        var calibration = {
+            type: jsPsychWebgazerCalibrate,
+            calibration_points: [[10, 10], [50, 10], [90, 10], [10, 50], [50, 50], [90, 50], [10, 90], [50, 90], [90, 90]],
+            repetitions_per_point: 2,
+            randomize_calibration_order: true,
+            data: { task: 'calibrate' }
+        };
+        var note = function(page) { return { type: jsPsychInstructions, pages: [page], show_clickable_nav: true }; };
+        timeline.push(note(STUDY_TEXT.calibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation('initial'));
+        // one more calibration if the gaze was within 200 px of a point less than half the time at any point
+        timeline.push({
+            timeline: [note(STUDY_TEXT.recalibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation('recalibration')],
+            conditional_function: function() {
+                var last = jsPsych.data.get().filter({ task: 'validate' }).last(1).values()[0];
+                // (a point without gaze samples gives NaN, which counts as failed)
+                return !last || last.percent_in_roi.some(function(x) { return !(x >= 50); });
+            }
+        });
+        timeline.push(note(STUDY_TEXT.calibrationDone));
+        timeline.push({ type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.resume(); } });
+    }
+    var half = Math.floor(ab_blocks.length / 2);
+    ab_blocks.forEach(function(block, k) {
+        if (eye_tracking && k === half && k > 0) {   // how far the calibration drifted halfway through
+            timeline.push(note(STUDY_TEXT.validationIntro), validation('midway'),
+                          { type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.resume(); } });
+        }
+        pushTrial(block, bws_blocks.length + k);
+    });
+    if (eye_tracking) {   // the camera is switched off as soon as the A/B pairs are done
+        timeline.push({ type: jsPsychCallFunction, func: function() { try { webgazer.end(); } catch (e) { /* already off */ } } });
+    }
 
     // --- end
     timeline.push({

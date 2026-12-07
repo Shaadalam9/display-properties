@@ -49,6 +49,7 @@ from scipy import stats
 
 from avprops.common import PROJECT_ROOT, TUNABLE
 from avprops.crowd import mask_ips
+from avprops.gaze import gaze_summary, tracking_ok
 
 RATING_KEYS = ("understanding", "safety", "load")
 
@@ -573,6 +574,7 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "country_residence": (r.get("demographics") or {}).get("country_residence"),
         "country_longest": (r.get("demographics") or {}).get("country_longest"),
         "region": region_of(home_country(r)), "campaign": r.get("campaign", ""),
+        "eye_tracking_ok": tracking_ok(r, config.get("gaze_min_percent_in_roi", 50.0)),
         "nationality": (r.get("demographics") or {}).get("nationality"),
         "colour_vision_deficiency": (r.get("demographics") or {}).get("colour_vision_deficiency"),
         **questionnaire_scores(r, questionnaires),
@@ -588,6 +590,7 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "exclusions": exclusions,
         "summary": summary,
         "subgroups": subgroup_summary(kept, properties, scenes or []),
+        "gaze": gaze_summary(kept, config.get("gaze_min_percent_in_roi", 50.0)),
         "open_answers": pd.DataFrame(
             [{"pid": r["pid"], "baseline": (r.get("open_question") or {}).get("text", ""),
               "final_comment": r.get("final_comment", "")} for r in kept],

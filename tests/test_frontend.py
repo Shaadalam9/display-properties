@@ -69,6 +69,27 @@ def test_live_session_matches_its_plan(tmp_path):
 
 
 @browser
+def test_eye_tracking_session_with_a_fake_camera(tmp_path):
+    """With eye tracking on (Chromium's fake camera, no face, so no gaze estimates): the camera is
+    checked, WebGazer and its face-mesh model load, calibration and validations run (initial,
+    recalibration, midway), every A/B pair carries a gaze record, and the session completes."""
+    data = tmp_path / "entries.jsonl"
+    with server(data) as url:
+        screens = run_session(url, "eyecheck", eye_tracking=True, timeout_s=480)
+    assert "camera" in screens and "calibrate" in screens and screens.count("pair") == 17
+    record = record_from(data)
+    assert_complete(record)
+    eye = record["eye_tracking"]
+    assert eye["camera_ok"] is True
+    assert [v["phase"] for v in eye["validations"]] == ["initial", "recalibration", "midway"]
+    assert all(len(v["percent_in_roi"]) == 5 for v in eye["validations"])
+    for pair in record["ab"]:
+        gaze = pair["gaze"]
+        assert set(gaze["rects"]) == {"A", "B"} and all(r and r["width"] > 0 for r in gaze["rects"].values())
+        assert gaze["scroll"] and isinstance(gaze["samples"], list)
+
+
+@browser
 def test_saves_survive_network_faults(tmp_path):
     calls = {"n": 0}
 

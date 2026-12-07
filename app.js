@@ -38,6 +38,7 @@ const LOCAL_FILE = path.resolve(ROOT, process.env.DATA_FILE || path.join('data',
 const JSPSYCH_PLUGINS = [
     'browser-check', 'call-function', 'fullscreen', 'instructions', 'maxdiff', 'preload',
     'survey-html-form', 'survey-likert', 'survey-multi-choice', 'survey-text', 'video-button-response',
+    'webgazer-init-camera', 'webgazer-calibrate',
 ];
 
 // --- STORAGE
@@ -117,6 +118,14 @@ app.get('/jspsych/jspsych.css', file('node_modules/jspsych/css/jspsych.css'));
 for (const name of JSPSYCH_PLUGINS) {
     app.get(`/jspsych/plugin-${name}.js`, file(`node_modules/@jspsych/plugin-${name}/dist/index.browser.min.js`));
 }
+// eye tracking (WebGazer, as in bazilinskyy/trust-crowdsourced): the jsPsych extension, and WebGazer
+// with the face-mesh model it loads from webgazer/mediapipe/face_mesh (runs in the browser; no video
+// leaves the participant's computer)
+app.get('/jspsych/extension-webgazer.js', file('node_modules/@jspsych/extension-webgazer/dist/index.browser.min.js'));
+app.use('/webgazer', express.static(path.join(ROOT, 'node_modules', 'webgazer', 'dist'),
+                                    { index: false, maxAge: '1d', setHeaders: (res, file) => {
+                                        if (file.endsWith('.wasm')) res.set('Content-Type', 'application/wasm');
+                                    } }));
 // clips are cached by the browser, so a pair shown again (the repeats) is not downloaded twice;
 // express.static answers range requests, which video players use to stream
 app.use('/stimuli', express.static(path.join(PUBLIC, 'stimuli'), { index: false, maxAge: '1d', immutable: true }));

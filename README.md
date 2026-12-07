@@ -329,9 +329,21 @@ URL parameters:
 * `worker_code=<code>`: participant code to store with the data and show on the finish page. `PROLIFIC_PID` is used
   when present; otherwise a random 14-character code is made.
 * `platform=<name>`: recruitment platform, stored with the data (e.g. `platform=microworkers`).
+* `eye_tracking=false` (with `debug=true`): skip the camera, the calibration and the gaze recording.
 * `campaign=<id>`: recruitment campaign, one per participant region (`campaigns` in `default.config`). The server
   keeps one plan counter per campaign, so each region's participants get plans 0, 1, 2, ... and are balanced on their
   own; links without a known campaign share one counter. Stored with the data.
+
+**Eye tracking.** During the A/B pairs a webcam eye tracker (WebGazer, through jsPsych's WebGazer extension, as in
+[trust-crowdsourced](https://github.com/bazilinskyy/trust-crowdsourced)) estimates where on the screen the
+participant looks, once every 100 ms. A webcam is required (`eye_tracking` in `default.config`): the device check
+asks for one, the camera is checked right after consent, and the tracker is calibrated (9 points, clicked twice) and
+validated (5 points) just before the A/B pairs, with one recalibration if needed and a second validation halfway.
+Each pair stores the gaze samples, the screen rectangles of both videos, a scroll log and when each video started,
+so `avprops/gaze.py` can place each sample on video A or B, at a position in it and a moment of the clip. WebGazer
+runs in the browser; no camera image is recorded or sent, and the camera is switched off after the last pair. Its
+error is about 100-200 px: enough to tell the two videos apart and give coarse positions within one. The
+validation plugin is a copy (`public/js/vendor/`) with one fix: it froze when a validation point got no gaze samples.
 
 **Hosting.** The live study runs on Heroku with a MongoDB database, as
 [ehmi-vehicles](https://github.com/bazilinskyy/ehmi-vehicles) does. `app.js` serves the experiment and the clips and

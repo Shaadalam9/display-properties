@@ -18,6 +18,7 @@ output holds them.
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -73,6 +74,19 @@ def _rt(row: dict) -> int | None:
     return None if row.get("rt") is None else int(row["rt"])
 
 
+def _gaze(t: dict) -> dict:
+    """An A/B trial's eye tracking: samples [x, y, t] (screen pixels, ms since the trial started),
+    the screen rectangle of each video when the trial started, the scroll log [t, scrollY] and when
+    each video started playing."""
+    def rect(r):
+        return {k: r.get(k) for k in ("left", "top", "width", "height")} if r else None
+    targets = t.get("webgazer_targets") or {}
+    return {"samples": [[s.get("x"), s.get("y"), s.get("t")] for s in t.get("webgazer_data") or []],
+            "rects": {"A": rect(targets.get("#video-a")), "B": rect(targets.get("#video-b"))},
+            "scroll": t.get("scroll_log") or [[0, 0]],
+            "timing": t.get("video_timing") or {}}
+
+
 def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str, Any]]:
     """Group jsPsych rows by participant into the record format the analysis reads."""
     by_worker: dict[str, dict[int, dict]] = {}
@@ -106,6 +120,7 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             "comprehension": [],
             "bws": [],
             "ab": [],
+            "eye_tracking": {"camera_ok": None, "validations": []},
             "final_comment": "",
             "finished": False,
         }
@@ -135,7 +150,21 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
                 record["ab"].append({key: t.get(key) for key in (
                     "index", "property", "scene", "a_level", "b_level", "noticed", "preferred_option",
                     "preferred_level", "preference", "importance", "ratings", "high_variant")}
-                    | {"catch": bool(t.get("catch")), "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))})
+                    | {"catch": bool(t.get("catch")), "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))}
+                    | ({"gaze": _gaze(t)} if t.get("webgazer_data") is not None else {}))
+            elif task == "camera":
+                # the camera check stores {camera_ok: true} as its value, or camera_ok false itself
+                record["eye_tracking"]["camera_ok"] = bool(t.get("camera_ok", (t.get("value") or {}).get("camera_ok")))
+            elif task == "validate":
+                # per validation point: share of gaze samples within roi_radius (200 px) of it, and
+                # the distance of the gaze centroid from it
+                # (a point without gaze samples counts as 0% and has no offset)
+                offsets = [round(math.hypot(o["x"], o["y"]), 1) if o and o.get("x") is not None and o.get("y") is not None
+                           else None for o in t.get("average_offset") or []]
+                record["eye_tracking"]["validations"].append({
+                    "phase": t.get("phase"),
+                    "percent_in_roi": [float(x) if x is not None else 0.0 for x in t.get("percent_in_roi") or []],
+                    "offset_px": offsets})
             elif task == "questionnaire":
                 # survey-likert stores the index of the chosen label; store 1..n
                 record["questionnaires"].setdefault(t["questionnaire"], {}).update(

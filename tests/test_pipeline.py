@@ -548,3 +548,24 @@ def test_colour_vision_needs_its_own_consent():
     record = rows_to_records(rows, 1)[0]
     assert record["consent"] and not record["consent_colour_vision"]
     assert "colour_vision_deficiency" not in record["demographics"] and not has_cvd(record)
+
+
+def test_gaze_is_placed_on_the_videos():
+    from avprops.gaze import clip_time, locate, pair_gaze, tracking_ok
+    gaze = {"rects": {"A": {"left": 0, "top": 100, "width": 600, "height": 340},
+                      "B": {"left": 624, "top": 100, "width": 600, "height": 340}},
+            "scroll": [[0, 0], [5000, 200]],                       # scrolled 200 px down at 5 s
+            "timing": {"A": {"start_ms": 500, "duration_s": 14.0}},
+            "samples": [[300, 270, 1000], [900, 270, 2000], [900, 270, 3000], [300, 600, 4000],
+                        [300, 70, 6000]]}                          # after the scroll A sits at y -100..240
+    assert locate(gaze, [300, 270, 1000]) == ("A", 0.5, 0.5)
+    assert locate(gaze, [900, 270, 2000])[0] == "B"
+    assert locate(gaze, [300, 600, 4000])[0] is None              # below the videos
+    assert locate(gaze, [300, 70, 6000])[0] == "A"
+    assert clip_time(gaze, "A", 15500) == 1.0 and clip_time(gaze, "B", 2000) is None
+    g = pair_gaze({"gaze": gaze, "preferred_option": "B"})
+    assert g["samples"] == 5 and g["share_a"] == 0.4 and g["share_b"] == 0.4 and g["switches"] == 2
+    assert g["share_on_preferred"] == 0.5
+    ok = {"eye_tracking": {"validations": [{"phase": "initial", "percent_in_roi": [80, 70, 90, 60, 75]}]}}
+    poor = {"eye_tracking": {"validations": [{"phase": "initial", "percent_in_roi": [80, 70, 0, 60, 75]}]}}
+    assert tracking_ok(ok) and not tracking_ok(poor) and not tracking_ok({})

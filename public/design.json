@@ -1,6 +1,6 @@
 {
  "study_id": "av_display_properties_pilot",
- "generated_at": "2026-12-05T17:29:01+00:00",
+ "generated_at": "2026-12-07T09:18:47+00:00",
  "properties": [
   {
    "id": "trajectory_alpha",
@@ -4525,6 +4525,7 @@
   }
  ],
  "attention_fail_at": 3,
+ "eye_tracking": true,
  "stimulus_url": "stimuli/",
  "campaigns": {
   "eca": "Europe & Central Asia",

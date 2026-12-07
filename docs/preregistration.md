@@ -52,8 +52,8 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
 
 **Procedure.**
 
-1. Information, consent (18+), device check, demographics (age, gender, nationality, country of residence, driving
-   experience; colour vision only after a separate, explicit consent for this health-data item, with "prefer not to
+1. Information, consent (18+), device check (including a webcam), camera check, demographics (age, gender,
+   nationality, country of residence, country lived in longest, driving experience; colour vision only after a separate, explicit consent for this health-data item, with "prefer not to
    say"; without it colour vision counts as unknown).
 2. Questionnaires: propensity to trust automation (Körber, 2019) and affinity for technology interaction (ATI;
    Franke et al., 2019).
@@ -64,7 +64,12 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
 5. **Task A, BWS:** 13 trials of 4 properties (each property shown 3 times, 50 balanced versions), each with a
    preview of its two levels; participants pick the most and the least important for understanding what the car does
    and why.
-6. **Task B, A/B pairs:** 17 pairs, each two clips side by side, played for at least 14 s before answering:
+6. **Eye tracking set-up** (WebGazer, webcam; required to take part): 9-point calibration (each point clicked twice)
+   and a 5-point validation; one recalibration if any validation point had less than 50% of the gaze samples within
+   200 px. Gaze is recorded only during the A/B pairs (one estimate per 100 ms, screen pixels, with the videos'
+   positions); a second validation halfway through the pairs measures drift; the camera is switched off after the
+   last pair. No camera image is recorded or sent.
+7. **Task B, A/B pairs:** 17 pairs, each two clips side by side, played for at least 14 s before answering:
    6 tunable properties × 2 different scenes, 2 categorical properties × 1 scene, 2 catch pairs (identical clips), and
    1 pair of display vs no display. Per pair: "Did you notice a difference?" (yes/no), preference on a 5-point scale
    (A clearly, A slightly, no preference, B slightly, B clearly), and how much the difference matters (7 points). Sides
@@ -154,6 +159,9 @@ the standard one, not pooled); *eligible, below cut-off*.
   scores.
 * **Subgroups (RQ3):** per property, noticing and preference in calm vs risky scenes, own country vs elsewhere, and
   with vs without a colour vision deficiency (colour-dependent properties), Fisher's exact test.
+* **Gaze (exploratory):** among participants whose calibration passed (every validation point at least 50% within
+  200 px), per property: share of the pair time on the two videos, switches between them, and the share of on-video
+  time on the video then preferred. Failing the calibration excludes a participant from the gaze analysis only.
 * **RQ4:** the BWS ranks and selection statuses of highlight strength, path visibility, background dimming and colour
   palette.
 

@@ -28,7 +28,7 @@ STIMULI = PROJECT_ROOT / "public" / "stimuli"
 OUT = PROJECT_ROOT / "docs" / "figures"
 TILE = (384, 216)
 COUNTRY = {"US": "USA", "EG": "Egypt", "NL": "Netherlands", "ES": "Spain", "MX": "Mexico", "IN": "India",
-           "VN": "Vietnam", "JP": "Japan", "AU": "Australia"}
+           "VN": "Vietnam", "JP": "Japan", "AU": "Australia", "RW": "Rwanda"}
 
 
 def frame(path: Path, t: float, size: tuple[int, int] = TILE) -> np.ndarray:

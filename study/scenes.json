@@ -480,6 +480,54 @@
     "city": "Sydney"
    },
    "event_checked": true
+  },
+  {
+   "id": "kigali_calm",
+   "name": "Tree-lined avenue, Kigali",
+   "clip": "data/clips/aNnhVomWrRg_444_30s.mp4",
+   "start_s": 4.0,
+   "duration_s": 14.0,
+   "event_s": [
+    8.5,
+    13.5
+   ],
+   "why": "Clear road ahead",
+   "how": "Keeping lane",
+   "manoeuvre": "Keeping lane",
+   "texts_verified": false,
+   "geometry": "data/geometry_pipeline/aNnhVomWrRg_444_30s_0_geometry.jsonl.gz",
+   "country": "RW",
+   "criticality": "low",
+   "source": {
+    "video": "aNnhVomWrRg",
+    "start_s": 444.0,
+    "city": "Kigali"
+   },
+   "event_checked": true
+  },
+  {
+   "id": "kigali_risky",
+   "name": "Busy roundabout, Kigali",
+   "clip": "data/clips/aNnhVomWrRg_624_30s.mp4",
+   "start_s": 4.0,
+   "duration_s": 14.0,
+   "event_s": [
+    9.0,
+    14.0
+   ],
+   "why": "Traffic on the roundabout",
+   "how": "Waiting",
+   "manoeuvre": "Waiting at roundabout",
+   "texts_verified": false,
+   "geometry": "data/geometry_pipeline/aNnhVomWrRg_624_30s_0_geometry.jsonl.gz",
+   "country": "RW",
+   "criticality": "high",
+   "source": {
+    "video": "aNnhVomWrRg",
+    "start_s": 624.0,
+    "city": "Kigali"
+   },
+   "event_checked": true
   }
  ]
 }

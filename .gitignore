@@ -28,3 +28,6 @@ __pycache__/
 
 # Model weights (downloaded by ultralytics)
 *.pt
+
+# Paper draft (kept out of git)
+paper/

@@ -1258,5 +1258,145 @@
    "changed": 0.00348,
    "ok": true
   }
+ },
+ "kigali_calm": {
+  "trajectory_alpha": {
+   "changed": 0.02058,
+   "ok": true
+  },
+  "path_width": {
+   "changed": 0.02162,
+   "ok": true
+  },
+  "path_length": {
+   "changed": 0.00145,
+   "ok": false
+  },
+  "path_style": {
+   "changed": 0.00223,
+   "ok": true
+  },
+  "path_uncertainty": {
+   "changed": 0.00189,
+   "ok": false
+  },
+  "manoeuvre_cue": {
+   "changed": 0.00419,
+   "ok": true
+  },
+  "mask_alpha": {
+   "changed": 0.00025,
+   "ok": false
+  },
+  "highlight_scope": {
+   "changed": 0.00363,
+   "ok": true
+  },
+  "highlight_style": {
+   "changed": 0.00011,
+   "ok": false
+  },
+  "class_colours": {
+   "changed": 3e-05,
+   "ok": false
+  },
+  "marker_size": {
+   "changed": 3e-05,
+   "ok": false
+  },
+  "predicted_paths": {
+   "changed": 0.00084,
+   "ok": false
+  },
+  "explanation_detail": {
+   "changed": 0.01493,
+   "ok": true
+  },
+  "show_when": {
+   "changed": 0.01329,
+   "ok": true
+  },
+  "confidence_indicator": {
+   "changed": 0.00358,
+   "ok": true
+  },
+  "background_dim_alpha": {
+   "changed": 0.51141,
+   "ok": true
+  },
+  "palette_id": {
+   "changed": 4e-05,
+   "ok": false
+  }
+ },
+ "kigali_risky": {
+  "trajectory_alpha": {
+   "changed": 0.0193,
+   "ok": true
+  },
+  "path_width": {
+   "changed": 0.01788,
+   "ok": true
+  },
+  "path_length": {
+   "changed": 0.00161,
+   "ok": false
+  },
+  "path_style": {
+   "changed": 0.00284,
+   "ok": true
+  },
+  "path_uncertainty": {
+   "changed": 0.00166,
+   "ok": false
+  },
+  "manoeuvre_cue": {
+   "changed": 0.00862,
+   "ok": true
+  },
+  "mask_alpha": {
+   "changed": 0.00669,
+   "ok": true
+  },
+  "highlight_scope": {
+   "changed": 0.1005,
+   "ok": true
+  },
+  "highlight_style": {
+   "changed": 0.00532,
+   "ok": true
+  },
+  "class_colours": {
+   "changed": 0.00819,
+   "ok": true
+  },
+  "marker_size": {
+   "changed": 0.00156,
+   "ok": false
+  },
+  "predicted_paths": {
+   "changed": 0.00471,
+   "ok": true
+  },
+  "explanation_detail": {
+   "changed": 0.01623,
+   "ok": true
+  },
+  "show_when": {
+   "changed": 0.0104,
+   "ok": true
+  },
+  "confidence_indicator": {
+   "changed": 0.00373,
+   "ok": true
+  },
+  "background_dim_alpha": {
+   "changed": 0.48048,
+   "ok": true
+  },
+  "palette_id": {
+   "changed": 0.00117,
+   "ok": false
+  }
  }
 }

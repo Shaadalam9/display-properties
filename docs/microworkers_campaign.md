@@ -18,8 +18,8 @@ Text and settings for the campaign, pilot first. Fill in the **[brackets]**; the
 
 **One campaign per participant region** (Mark Colley, 2026-12-05). Each campaign is limited to the countries of
 one World Bank region and its link carries that region's `campaign` id; the server keeps one plan counter per campaign,
-so each region is counterbalanced on its own. Every region has at least one clip country; Sub-Saharan Africa has none
-and gets no campaign.
+so each region is counterbalanced on its own. Every region has at least one clip country (Kigali, Rwanda, was added
+2026-12-07 for Sub-Saharan Africa).
 
 | `campaign` | Region | Clip countries |
 |---|---|---|
@@ -29,6 +29,7 @@ and gets no campaign.
 | `mena` | Middle East, North Africa, Afghanistan & Pakistan | Egypt |
 | `nam` | North America | USA |
 | `lac` | Latin America & Caribbean | Mexico |
+| `ssa` | Sub-Saharan Africa | Rwanda |
 
 Report the exclusion rate per region. Quotas per region are set after the pilot (recruitment speed, cost and usable
 rate per region).

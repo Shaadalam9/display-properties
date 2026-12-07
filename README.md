@@ -8,7 +8,7 @@ optimisation tunes only those.
 
 <p align="center">
   <img src="docs/figures/display.gif" width="640" alt="The default display in Valencia: the planned path on the road and markers above the pedestrians the car reacts to">
-  <br><em>The default display in one of the 18 scenes: the car's planned path, and markers above the pedestrians it
+  <br><em>The default display in one of the 20 scenes: the car's planned path, and markers above the pedestrians it
   reacts to.</em>
 </p>
 
@@ -125,12 +125,13 @@ on-demand display, explanation timing, path shape and text size are fixed or exc
 
 ## The scenes
 
-Eighteen 14-second scenes: one calm and one risky stretch from each of eight cities on four continents (Mexico City
-calm only: its risky clip has a cut in the footage and was dropped), plus three earlier scenes from the USA and Egypt. Each scene records its country (to compare clips from a participant's own country with
+Twenty 14-second scenes: one calm and one risky stretch from each of nine cities on five continents (Mexico City
+calm only: its risky clip has a cut in the footage and was dropped), plus three earlier scenes from the USA and Egypt.
+Kigali (Rwanda) was added on 2026-12-07 so that Sub-Saharan Africa has a clip country and a campaign (Mark Colley). Each scene records its country (to compare clips from a participant's own country with
 clips from elsewhere) and its criticality (to compare calm and risky situations).
 
 <p align="center">
-  <img src="docs/figures/scenes.jpg" alt="A frame of each of the 18 scenes during its event, with the default display">
+  <img src="docs/figures/scenes.jpg" alt="A frame of each of the scenes during its event, with the default display">
 </p>
 
 | Scene | City | Country | Risk | Source (start) |
@@ -153,6 +154,8 @@ clips from elsewhere) and its criticality (to compare calm and risky situations)
 | `kobe_risky` | Kobe | Japan | risky | [TJjqYeYyIoE at 24:16](https://www.youtube.com/watch?v=TJjqYeYyIoE&t=1456s) |
 | `sydney_calm` | Sydney | Australia | calm | [wMu6Va5PhGY at 4:06](https://www.youtube.com/watch?v=wMu6Va5PhGY&t=246s) |
 | `sydney_risky` | Sydney | Australia | risky | [wMu6Va5PhGY at 31:46](https://www.youtube.com/watch?v=wMu6Va5PhGY&t=1906s) |
+| `kigali_calm` | Kigali | Rwanda | calm | [aNnhVomWrRg at 7:28](https://www.youtube.com/watch?v=aNnhVomWrRg&t=448s) |
+| `kigali_risky` | Kigali | Rwanda | risky | [aNnhVomWrRg at 10:28](https://www.youtube.com/watch?v=aNnhVomWrRg&t=628s) |
 
 `study/scenes.json` also holds each scene's explanation texts and event window (`event_s`: when the car reacts; the
 display appears around it). `texts_verified` and `event_checked` stay false until someone has checked them against the

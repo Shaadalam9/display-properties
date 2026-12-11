@@ -41,6 +41,16 @@ STEP = r"""() => {
     const r = all('#jspsych-content input[type=radio]'); r[0].click(); r[r.length - 1].click();
     click('#jspsych-maxdiff-next'); return 'bws';
   }
+  if (q('.open-hints')) {
+    q('.open-hints input').click();
+    q('#jspsych-content textarea[name="open"]').value = 'Show why it brakes.';
+    click('#jspsych-survey-html-form-next'); return 'open';
+  }
+  if (q('.wanted-info')) {
+    const names = [...new Set(all('#jspsych-content input[type=radio]').map(i => i.name))];
+    names.forEach(n => all(`#jspsych-content input[name="${n}"]`)[2].click());
+    click('#jspsych-survey-html-form-next'); return 'wanted';
+  }
   if (q('.pair')) {
     const names = [...new Set(all('#jspsych-content input[type=radio]').map(i => i.name))];
     names.forEach((n, k) => {

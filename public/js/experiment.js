@@ -3,11 +3,13 @@
 // check, attention checks that end the study after too many mistakes, and data sent to
 // the server after every trial.
 //
-// Timeline: preload -> full screen -> device check -> welcome and consent -> demographics
-// -> questionnaires -> comprehension clips ("what will the car do next?") -> baseline video
-// + open question (Task C) -> Best-Worst Scaling (Task A, MaxDiff) -> A/B video pairs
-// (Task B: each property in two scenes, catch pairs and one display vs no display pair) -> final
-// comment -> finish page with the worker code.
+// Timeline: preload -> full screen -> device check -> welcome and consent -> camera check ->
+// demographics -> questionnaires -> eye-tracker calibration -> comprehension clips ("what will
+// the car do next?") -> baseline video + open question with hints (Task C) -> Best-Worst Scaling
+// (Task A, MaxDiff) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
+// (Task B: each property in two scenes, catch pairs and one display vs no display pair) -> what
+// people want the display to show -> final comment -> finish page with the worker code.
+// Gaze is recorded on every video and ranking screen, from the first video to the last pair.
 //
 // URL parameters:
 //   debug=true          log to the console, skip the device check, allow continuing
@@ -135,6 +137,44 @@ function markHidden(data) {
 function videoTag(src, id) {
     return '<div class="video-wrap"><video' + (id ? ' id="' + id + '"' : '') + ' src="' + src +
         '" autoplay muted loop playsinline controls></video></div>';
+}
+
+var replay_count = 0;  // how often the participant replayed the video(s) of the current trial
+
+/** A button that plays the given videos again from the start, together (not a .jspsych-btn). */
+function replayButton(label, videos) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'replay';
+    button.textContent = '\u21BB ' + label;
+    button.addEventListener('click', function() {
+        replay_count++;
+        videos.forEach(function(v) {
+            v.currentTime = 0;
+            var playing = v.play();
+            if (playing && playing.catch) playing.catch(function() { /* autoplay refused: the user can press play */ });
+        });
+    });
+    return button;
+}
+
+/**
+ * For a video-button-response trial: move its description (.trial-description, given as the
+ * prompt, which the plugin puts below the buttons) above the video, and add a Replay button.
+ */
+function setUpVideoTrial() {
+    flagMissingVideos();
+    replay_count = 0;
+    var content = document.querySelector('#jspsych-content');
+    var description = content && content.querySelector('.trial-description');
+    if (description) content.insertBefore(description, content.firstChild);
+    var video = document.querySelector('#jspsych-video-button-response-stimulus');
+    if (video) {
+        var row = document.createElement('div');
+        row.className = 'replay-row';
+        row.appendChild(replayButton('Replay video', [video]));
+        video.parentNode.insertAdjacentElement('afterend', row);
+    }
 }
 
 /** In debug mode, name a missing clip on screen instead of showing a black box. */
@@ -313,7 +353,7 @@ function buildTimeline(design, assigned_plan) {
             button_text: 'Continue',
             data: { task: 'camera_init' }
         });
-        // nothing is tracked until the calibration before the A/B pairs
+        // nothing is tracked until the calibration before the first video
         timeline.push({ type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.pause(); } });
     }
 
@@ -389,6 +429,49 @@ function buildTimeline(design, assigned_plan) {
     });
     timeline.push(save_data_block);
 
+    // --- eye tracking: calibrated before the first video, then gaze is recorded on every video and
+    // ranking screen up to the last A/B pair (the supervisor's request, 2026-12-11: from the start)
+    var note = function(page) { return { type: jsPsychInstructions, pages: [page], show_clickable_nav: true }; };
+    var validation = function(phase) {
+        return {
+            type: jsPsychWebgazerValidate,
+            validation_points: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
+            roi_radius: 200,
+            time_to_saccade: 1000,
+            validation_duration: 2000,
+            data: { task: 'validate', phase: phase }
+        };
+    };
+    var calibration = {
+        type: jsPsychWebgazerCalibrate,
+        calibration_points: [[10, 10], [50, 10], [90, 10], [10, 50], [50, 50], [90, 50], [10, 90], [50, 90], [90, 90]],
+        repetitions_per_point: 2,
+        randomize_calibration_order: true,
+        data: { task: 'calibrate' }
+    };
+    var resume = { type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.resume(); } };
+    // one more calibration if, at any validation point, less than half of the gaze samples were within 200 px
+    var lastValidationFailed = function() {
+        var last = jsPsych.data.get().filter({ task: 'validate' }).last(1).values()[0];
+        // (a point without gaze samples gives NaN, which counts as failed)
+        return !last || last.percent_in_roi.some(function(x) { return !(x >= 50); });
+    };
+    var recalibration = function(phase) {
+        return {
+            timeline: [note(STUDY_TEXT.recalibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation(phase)],
+            conditional_function: lastValidationFailed
+        };
+    };
+    // the gaze extension, for a trial with these videos on screen
+    var gaze = function(targets) {
+        return eye_tracking ? [{ type: jsPsychExtensionWebgazer, params: { targets: targets } }] : [];
+    };
+    if (eye_tracking) {
+        timeline.push(note(STUDY_TEXT.calibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation('initial'));
+        timeline.push(recalibration('recalibration'));
+        timeline.push(note(STUDY_TEXT.calibrationDone), resume);
+    }
+
     // --- comprehension: what will the car do next? (before the participant sees the
     // baseline clip or any property names, so nothing tells them the answer)
     if (comprehension_plan.length) {
@@ -401,7 +484,8 @@ function buildTimeline(design, assigned_plan) {
         timeline.push({
             type: jsPsychVideoButtonResponse,
             stimulus: [clip(c.scene, levelFile(c.property, c.level, c.high_variant))],
-            prompt: '<p><strong>' + c.spec.question + '</strong></p>',
+            prompt: '<div class="trial-description"><p>You sit in this car as a passenger and the car drives itself. ' +
+                'The video stops before the end; you can replay it.</p><p><strong>' + c.spec.question + '</strong></p></div>',
             choices: c.options,
             stop: c.spec.stop_s,
             response_allowed_while_playing: debug,
@@ -409,10 +493,12 @@ function buildTimeline(design, assigned_plan) {
             data: { task: 'comprehension', index: k, scene: c.scene, property: c.property, level: c.level,
                     high_variant: c.high_variant,
                     options: c.options, expected: c.spec.correct },
-            on_load: flagMissingVideos,
+            extensions: gaze(['#jspsych-video-button-response-stimulus']),
+            on_load: setUpVideoTrial,
             on_finish: function(data) {
                 data.answer = c.options[data.response];
                 data.correct = data.answer === c.spec.correct;
+                data.replays = replay_count;
                 markHidden(data);
             }
         });
@@ -423,19 +509,48 @@ function buildTimeline(design, assigned_plan) {
     timeline.push({
         type: jsPsychVideoButtonResponse,
         stimulus: [baseline_clip],
-        prompt: '<p>' + STUDY_TEXT.baselineIntro + '</p>',
+        prompt: '<div class="trial-description"><p>' + STUDY_TEXT.baselineIntro + '</p></div>',
         choices: ['Continue'],
         response_allowed_while_playing: debug,
         width: 960,
         data: { task: 'baseline', scene: design.baseline_scene },
-        on_load: flagMissingVideos,
-        on_finish: markHidden
+        extensions: gaze(['#jspsych-video-button-response-stimulus']),
+        on_load: setUpVideoTrial,
+        on_finish: function(data) { data.replays = replay_count; markHidden(data); }
     });
+    // the open question, with examples to tick (hints) and room for anything else
     timeline.push({
-        type: jsPsychSurveyText,
-        questions: [{ prompt: STUDY_TEXT.openQuestion, name: 'open', rows: 6, columns: 80, required: true }],
+        type: jsPsychSurveyHtmlForm,
+        preamble: '<h2>' + STUDY_TEXT.openQuestion + '</h2><p>' + STUDY_TEXT.openHints + '</p>',
+        html: '<div class="open-hints">' + STUDY_TEXT.openOptions.map(function(o) {
+                return '<label><input type="checkbox" name="hint_' + o[0] + '" value="1"> ' + o[1] + '</label>';
+            }).join('') + '</div>' +
+            '<p class="q">' + STUDY_TEXT.openText + '</p><textarea name="open" rows="5" cols="80"></textarea>',
+        button_label: 'Continue',
         data: { task: 'open_question', scene: design.baseline_scene },
-        on_finish: markHidden
+        on_load: function() {
+            // at least one box or some text; "Something else" needs the text
+            var form = document.querySelector('#jspsych-survey-html-form');
+            var text = form.querySelector('textarea[name="open"]');
+            var check = function() {
+                var ticked = form.querySelectorAll('.open-hints input:checked');
+                var other = form.querySelector('input[name="hint_other"]').checked;
+                var typed = text.value.trim().length > 0;
+                text.setCustomValidity(other && !typed ? 'Please describe what else you would like to see.'
+                    : (!ticked.length && !typed ? 'Please tick at least one box or write a few words.' : ''));
+            };
+            form.addEventListener('change', check);
+            text.addEventListener('input', check);
+            check();
+        },
+        on_finish: function(data) {
+            var r = data.response;
+            data.response = {
+                open: (r.open || '').trim(),
+                hints: STUDY_TEXT.openOptions.map(function(o) { return o[0]; }).filter(function(id) { return r['hint_' + id]; })
+            };
+            markHidden(data);
+        }
     });
     timeline.push(save_data_block);
     var tasks_start = timeline.length;
@@ -446,8 +561,8 @@ function buildTimeline(design, assigned_plan) {
             var p = props[id];
             // a short looping example of the property (render_stimuli.py --previews): low on the
             // left, high on the right (the palettes: all four)
-            var preview = p.preview ? '<video class="preview" src="' + design.stimulus_url + p.preview +
-                '" autoplay muted loop playsinline></video>' : '';
+            var preview = p.preview ? '<video class="preview" id="preview-' + items.indexOf(id) + '" src="' +
+                design.stimulus_url + p.preview + '" autoplay muted loop playsinline></video>' : '';
             return '<div class="alt">' + preview + '<div><strong>' + p.name + '</strong><br>' + p.description +
                 '<br><span class="levels">' + p.low + ' &hellip; ' + p.high + '</span></div></div>';
         });
@@ -459,6 +574,7 @@ function buildTimeline(design, assigned_plan) {
             labels: ['Most important', 'Least important'],
             required: true,
             data: { task: 'bws', trial: t, items: items },
+            extensions: gaze(items.map(function(_, k) { return '#preview-' + k; })),
             on_finish: function(data) {
                 data.best = items[alternatives.indexOf(data.response.left)];
                 data.worst = items[alternatives.indexOf(data.response.right)];
@@ -472,11 +588,15 @@ function buildTimeline(design, assigned_plan) {
     var ab_blocks = pair_plan.map(function(plan, i) {
         var html =
             '<h2>Compare the videos (' + (i + 1) + ' of ' + pair_plan.length + ')</h2>' +
+            '<p class="trial-description">Both videos show the same moment, seen from your seat in a car that drives ' +
+            'itself. Each video is ' + Math.round(design.ab.min_view_s) + ' seconds long and repeats. The displays may ' +
+            'differ in one property.</p>' +
             '<div class="pair"><div><h3>Video A</h3>' + videoTag(pairClip(plan, plan.a_level), 'video-a') + '</div>' +
             '<div><h3>Video B</h3>' + videoTag(pairClip(plan, plan.b_level), 'video-b') + '</div></div>' +
+            '<div class="replay-row" id="replay-row"></div>' +
             '<div class="questions">' +
             '<p class="q">Did you notice a difference between the displays in A and B?</p>' + choiceHtml('noticed', [['yes', 'Yes'], ['no', 'No']]) +
-            '<p class="q">Which display would you prefer to have while riding in a car that drives itself?</p>' +
+            '<p class="q">Which display would you prefer to have while sitting in this car?</p>' +
             choiceHtml('preferred', [['-2', 'A, clearly'], ['-1', 'A, slightly'], ['0', 'No preference'],
                                      ['1', 'B, slightly'], ['2', 'B, clearly']]) +
             '<p class="q">How much does the difference between A and B matter to you?</p>' + scaleHtml('importance', points, 'Not at all', 'Very much');
@@ -499,9 +619,12 @@ function buildTimeline(design, assigned_plan) {
                     b_level: plan.b_level, high_variant: plan.high_variant, catch: !!plan.catch },
             // gaze samples (webgazer_data: x, y in screen pixels, t in ms since the trial started) and
             // the screen position of both videos (webgazer_targets)
-            extensions: eye_tracking ? [{ type: jsPsychExtensionWebgazer, params: { targets: ['#video-a', '#video-b'] } }] : [],
+            extensions: gaze(['#video-a', '#video-b']),
             on_load: function() {
                 flagMissingVideos();
+                replay_count = 0;
+                var both = [document.querySelector('#video-a'), document.querySelector('#video-b')].filter(Boolean);
+                document.querySelector('#replay-row').appendChild(replayButton('Replay both from the start', both));
                 // when each video started playing (ms since the trial started) and its length, so a
                 // gaze sample can be placed in the clip: clip time = (t - start) modulo duration
                 var loaded_at = performance.now();
@@ -524,10 +647,21 @@ function buildTimeline(design, assigned_plan) {
                     });
                 });
                 // Continue only once the clips have played through once (not in debug mode)
+                // with the seconds left on the button
                 var button = document.querySelector('#jspsych-survey-html-form-next');
                 if (!debug && button && design.ab.min_view_s > 0) {
+                    var label = button.value || button.textContent, left = Math.ceil(design.ab.min_view_s);
+                    var show = function() {
+                        var text = left > 0 ? label + ' (in ' + left + ' s)' : label;
+                        if (button.tagName === 'INPUT') button.value = text; else button.textContent = text;
+                    };
                     button.disabled = true;
-                    setTimeout(function() { button.disabled = false; }, design.ab.min_view_s * 1000);
+                    show();
+                    var tick = setInterval(function() {
+                        left--;
+                        show();
+                        if (left <= 0) { clearInterval(tick); button.disabled = false; }
+                    }, 1000);
                 }
             },
             on_finish: function(data) {
@@ -543,6 +677,7 @@ function buildTimeline(design, assigned_plan) {
                 data.importance = Number(r.importance);
                 data.video_timing = video_timing;
                 data.scroll_log = scroll_log;
+                data.replays = replay_count;
                 window.onscroll = null;
                 if (design.ab.collect_ratings) {
                     var ratings = {};
@@ -598,50 +733,39 @@ function buildTimeline(design, assigned_plan) {
 
     timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.bwsIntro], show_clickable_nav: true });
     bws_blocks.forEach(function(block, k) { pushTrial(block, k); });
-    timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.abIntro], show_clickable_nav: true });
-    var validation = function(phase) {
-        return {
-            type: jsPsychWebgazerValidate,
-            validation_points: [[25, 25], [75, 25], [50, 50], [25, 75], [75, 75]],
-            roi_radius: 200,
-            time_to_saccade: 1000,
-            validation_duration: 2000,
-            data: { task: 'validate', phase: phase }
-        };
-    };
+    // a check of the eye tracker before the pairs (calibrated again if it drifted), and one halfway
     if (eye_tracking) {
-        var calibration = {
-            type: jsPsychWebgazerCalibrate,
-            calibration_points: [[10, 10], [50, 10], [90, 10], [10, 50], [50, 50], [90, 50], [10, 90], [50, 90], [90, 90]],
-            repetitions_per_point: 2,
-            randomize_calibration_order: true,
-            data: { task: 'calibrate' }
-        };
-        var note = function(page) { return { type: jsPsychInstructions, pages: [page], show_clickable_nav: true }; };
-        timeline.push(note(STUDY_TEXT.calibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation('initial'));
-        // one more calibration if the gaze was within 200 px of a point less than half the time at any point
-        timeline.push({
-            timeline: [note(STUDY_TEXT.recalibrationIntro), calibration, note(STUDY_TEXT.validationIntro), validation('recalibration')],
-            conditional_function: function() {
-                var last = jsPsych.data.get().filter({ task: 'validate' }).last(1).values()[0];
-                // (a point without gaze samples gives NaN, which counts as failed)
-                return !last || last.percent_in_roi.some(function(x) { return !(x >= 50); });
-            }
-        });
-        timeline.push(note(STUDY_TEXT.calibrationDone));
-        timeline.push({ type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.resume(); } });
+        timeline.push(note(STUDY_TEXT.validationIntro), validation('before_pairs'), recalibration('recalibration_pairs'), resume);
     }
+    timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.abIntro], show_clickable_nav: true });
     var half = Math.floor(ab_blocks.length / 2);
     ab_blocks.forEach(function(block, k) {
         if (eye_tracking && k === half && k > 0) {   // how far the calibration drifted halfway through
-            timeline.push(note(STUDY_TEXT.validationIntro), validation('midway'),
-                          { type: jsPsychCallFunction, func: function() { jsPsych.extensions.webgazer.resume(); } });
+            timeline.push(note(STUDY_TEXT.validationIntro), validation('midway'), resume);
         }
         pushTrial(block, bws_blocks.length + k);
     });
-    if (eye_tracking) {   // the camera is switched off as soon as the A/B pairs are done
+    if (eye_tracking) {   // the camera is switched off as soon as the last video is done
         timeline.push({ type: jsPsychCallFunction, func: function() { try { webgazer.end(); } catch (e) { /* already off */ } } });
     }
+
+    // --- what people want the display to show (the supervisor's request, 2026-12-11)
+    timeline.push({
+        type: jsPsychSurveyHtmlForm,
+        preamble: STUDY_TEXT.wantedIntro,
+        html: '<table class="wanted-info"><tr><th></th>' + STUDY_TEXT.wantedLevels.map(function(l) {
+                return '<th>' + l[1] + '</th>';
+            }).join('') + '</tr>' + STUDY_TEXT.wantedItems.map(function(item) {
+                return '<tr><td>' + item[1] + '</td>' + STUDY_TEXT.wantedLevels.map(function(l, j) {
+                    return '<td><input type="radio" name="' + item[0] + '" value="' + l[0] + '"' + (j === 0 ? ' required' : '') +
+                        ' aria-label="' + item[1] + ': ' + l[1] + '"></td>';
+                }).join('') + '</tr>';
+            }).join('') + '</table>',
+        button_label: 'Continue',
+        data: { task: 'wanted_info' },
+        on_finish: markHidden
+    });
+    timeline.push(save_data_block);
 
     // --- end
     timeline.push({

@@ -206,7 +206,7 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
             add("comprehension", index=k, scene=c["scene"], property=p, level=level, high_variant=drawn["high_variant"],
                 expected=c["correct"], answer=c["correct"] if correct else "other", correct=bool(correct),
                 rt=4000, hidden=False)
-        add("open_question", scene=design["baseline_scene"], response={"open": "Show why it brakes."},
+        add("open_question", scene=design["baseline_scene"], response={"open": "Show why it brakes.", "hints": ["why", "path"]},
             rt=20000, hidden=False)
         for t, items in enumerate(design["bws"]["versions"][version]):
             noisy = {p: utility[p] + rng.gumbel() for p in items}
@@ -251,6 +251,7 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
                      variant=pair_plan["high_variant"])
         for _ in range(5):
             add("attention", correct=bool(rng.random() < 0.97))
+        add("wanted_info", response={"path": "yes", "why": "always", "speed": "maybe", "route": "no"})
         add("final", response={"comment": ""})
         documents.append({"data": rows})
     return documents, truth

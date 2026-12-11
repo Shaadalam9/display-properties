@@ -54,6 +54,36 @@ from avprops.gaze import gaze_summary, tracking_ok
 RATING_KEYS = ("understanding", "safety", "load")
 
 
+
+def hint_summary(records: list[dict]) -> pd.DataFrame:
+    """Share of participants who ticked each example in the open question (sessions since 2026-12-11)."""
+    answered = [r for r in records if (r.get("open_question") or {}).get("hints") is not None
+                and "hints" in (r.get("open_question") or {})]
+    counts: dict[str, int] = {}
+    for r in answered:
+        for h in r["open_question"]["hints"]:
+            counts[h] = counts.get(h, 0) + 1
+    rows = [{"hint": h, "n": n, "share": n / len(answered)} for h, n in counts.items()] if answered else []
+    return pd.DataFrame(rows, columns=["hint", "n", "share"]).sort_values("share", ascending=False, ignore_index=True)
+
+
+def wanted_summary(records: list[dict]) -> pd.DataFrame:
+    """Per kind of information: share answering no / maybe / yes / always (the 'what do you want
+    to see' question), and the share wanting it at all (yes or always)."""
+    levels = ["no", "maybe", "yes", "always"]
+    items: dict[str, list[str]] = {}
+    for r in records:
+        for item, answer in (r.get("wanted_info") or {}).items():
+            items.setdefault(item, []).append(answer)
+    rows = []
+    for item, answers in items.items():
+        n = len(answers)
+        row = {"item": item, "n": n} | {lvl: answers.count(lvl) / n for lvl in levels}
+        row["wanted"] = row["yes"] + row["always"]
+        rows.append(row)
+    return pd.DataFrame(rows, columns=["item", "n", *levels, "wanted"]).sort_values(
+        "wanted", ascending=False, ignore_index=True)
+
 def ended(rec: dict, config: dict) -> bool:
     """Whether the session reached an end: the last page, or the attention checks stopped it
     (``attention_fail_at`` wrong answers). A session left halfway, e.g. by reloading the page,
@@ -593,6 +623,9 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "gaze": gaze_summary(kept, config.get("gaze_min_percent_in_roi", 50.0)),
         "open_answers": pd.DataFrame(
             [{"pid": r["pid"], "baseline": (r.get("open_question") or {}).get("text", ""),
+              "hints": ", ".join((r.get("open_question") or {}).get("hints") or []),
               "final_comment": r.get("final_comment", "")} for r in kept],
-            columns=["pid", "baseline", "final_comment"]),
+            columns=["pid", "baseline", "hints", "final_comment"]),
+        "hints": hint_summary(kept),
+        "wanted_info": wanted_summary(kept),
     }

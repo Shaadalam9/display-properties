@@ -17,11 +17,12 @@ import pandas as pd
 
 
 def tracking_ok(record: dict, min_percent_in_roi: float = 50.0) -> bool:
-    """Whether the participant's calibration was good enough for the gaze analysis: the last
-    validation before the A/B pairs (initial, or after the recalibration) had at least
-    min_percent_in_roi of the samples within 200 px of every point."""
+    """Whether the participant's calibration was good enough for the gaze analysis of the A/B
+    pairs: the last validation before them (initial, after a recalibration, or the check right
+    before the pairs and its recalibration, since 2026-12-11) had at least min_percent_in_roi of
+    the samples within 200 px of every point."""
     before = [v for v in (record.get("eye_tracking") or {}).get("validations", [])
-              if v.get("phase") in ("initial", "recalibration")]
+              if v.get("phase") in ("initial", "recalibration", "before_pairs", "recalibration_pairs")]
     return bool(before) and bool(before[-1]["percent_in_roi"]) and min(before[-1]["percent_in_roi"]) >= min_percent_in_roi
 
 

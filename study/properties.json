@@ -2,6 +2,9 @@
   "_comment": "Candidate display properties from the literature review (reports/AV display property literature.md). screened_in = shown to participants. render.low / render.high are the clip renderer settings (avprops/clip_render.py Style) that make the low and high clip; everything else stays at the baseline. A property with render.variants has several high levels (e.g. the palettes): each participant compares the low level with one variant, drawn at random. A property with no render block cannot be made as a clip and must stay screened out. colour_dependent: the low and high clip differ mainly in hue, so participants with a colour vision deficiency may not see the difference. keep_colour_vision_deficiency: keep participants with a colour vision deficiency in the main result of a colour-dependent property (the palette: its Okabe-Ito alternative is designed for them). in_comprehension: false for properties whose high level names the car's action in words (it would answer \"what will the car do next?\" before the clip stops). type: continuous or ordinal properties can be tuned by the follow-up optimisation and so can be selected; categorical ones (on/off, a choice between styles) cannot, and are settled by the majority preference instead (review by Mark Colley, 2026-11-09).",
   "baseline": {
     "_comment": "Neutral display every clip starts from: the preference study's defaults for trajectory_alpha (0.55), mask_alpha (0.14), background_dim_alpha (0.06) and palette_id (0, set in the renderer), expert means from Jansen et al. (CHI 2025) elsewhere, explanation shown 3 s before the event (Du et al. 2019).",
+    "_comment_visibility": "Path and highlight are stronger than the preference study's defaults (0.55, 0.14), which were hard to see on the dashcam footage (review, 2026-12-11).",
+    "trajectory_alpha": 0.75,
+    "mask_alpha": 0.4,
     "show_when": "needed",
     "lead_time_s": 3.0,
     "fade_s": 0.5

@@ -121,6 +121,7 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             "bws": [],
             "ab": [],
             "eye_tracking": {"camera_ok": None, "validations": []},
+            "wanted_info": {},
             "final_comment": "",
             "finished": False,
         }
@@ -141,8 +142,13 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             elif task == "demographics":
                 record["demographics"].update(response)
             elif task == "open_question":
+                # text, and the examples ticked (hints; sessions before 2026-12-11 had text only)
                 record["open_question"] = {"scene": t.get("scene"), "text": response.get("open", ""),
+                                           "hints": list(response.get("hints") or []),
                                            "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))}
+            elif task == "wanted_info":
+                # per kind of information: no / maybe / yes / always
+                record["wanted_info"] = dict(response)
             elif task == "bws":
                 record["bws"].append({"trial": t["trial"], "items": t["items"], "best": t["best"],
                                       "worst": t["worst"], "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))})
@@ -150,7 +156,8 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
                 record["ab"].append({key: t.get(key) for key in (
                     "index", "property", "scene", "a_level", "b_level", "noticed", "preferred_option",
                     "preferred_level", "preference", "importance", "ratings", "high_variant")}
-                    | {"catch": bool(t.get("catch")), "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))}
+                    | {"catch": bool(t.get("catch")), "rt_ms": _rt(t), "hidden": bool(t.get("hidden")),
+                       "replays": t.get("replays")}
                     | ({"gaze": _gaze(t)} if t.get("webgazer_data") is not None else {}))
             elif task == "camera":
                 # the camera check stores {camera_ok: true} as its value, or camera_ok false itself
@@ -172,7 +179,8 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             elif task == "comprehension":
                 record["comprehension"].append({key: t.get(key) for key in (
                     "index", "scene", "property", "level", "high_variant", "answer", "correct")}
-                    | {"rt_ms": _rt(t), "hidden": bool(t.get("hidden"))})
+                    | {"rt_ms": _rt(t), "hidden": bool(t.get("hidden")), "replays": t.get("replays")}
+                    | ({"gaze_samples": t.get("webgazer_data")} if t.get("webgazer_data") is not None else {}))
             elif task == "attention":
                 attention.append(bool(t.get("correct")))
             elif task == "final":

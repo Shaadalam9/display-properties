@@ -171,6 +171,8 @@ def write_outputs(result: dict, config: dict, out) -> None:
     result["summary"].to_csv(out / "summary.csv", index_label="property")
     result["subgroups"].to_csv(out / "subgroups.csv", index=False)
     result["open_answers"].to_csv(out / "open_answers.csv", index=False)
+    result["hints"].to_csv(out / "open_question_hints.csv", index=False)
+    result["wanted_info"].to_csv(out / "wanted_info.csv", index=False)
     write_report(result, config, out / "report.md")
 
     print(f"{result['n_kept']} of {result['n_records']} participants kept; "

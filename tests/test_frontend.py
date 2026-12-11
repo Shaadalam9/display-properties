@@ -44,6 +44,8 @@ def assert_complete(record):
         assert not missing, f"{part}: fields the simulator writes but the front end does not: {missing}"
     for key in ("age", "nationality", "country_residence", "gender", "colour_vision_deficiency"):
         assert key in record["demographics"]
+    assert record["open_question"]["hints"] and record["open_question"]["text"]
+    assert record["wanted_info"] and set(record["wanted_info"].values()) <= {"no", "maybe", "yes", "always"}
 
 
 def test_golden_trace_is_a_complete_session_that_follows_its_plan():
@@ -71,8 +73,9 @@ def test_live_session_matches_its_plan(tmp_path):
 @browser
 def test_eye_tracking_session_with_a_fake_camera(tmp_path):
     """With eye tracking on (Chromium's fake camera, no face, so no gaze estimates): the camera is
-    checked, WebGazer and its face-mesh model load, calibration and validations run (initial,
-    recalibration, midway), every A/B pair carries a gaze record, and the session completes."""
+    checked, WebGazer and its face-mesh model load, calibration runs before the first video and
+    the validations run (initial, recalibration, the check before the pairs and its recalibration,
+    midway), gaze is recorded from the first video on, and the session completes."""
     data = tmp_path / "entries.jsonl"
     with server(data) as url:
         screens = run_session(url, "eyecheck", eye_tracking=True, timeout_s=480)
@@ -81,7 +84,10 @@ def test_eye_tracking_session_with_a_fake_camera(tmp_path):
     assert_complete(record)
     eye = record["eye_tracking"]
     assert eye["camera_ok"] is True
-    assert [v["phase"] for v in eye["validations"]] == ["initial", "recalibration", "midway"]
+    assert [v["phase"] for v in eye["validations"]] == ["initial", "recalibration", "before_pairs",
+                                                         "recalibration_pairs", "midway"]
+    assert screens.index("calibrate") < screens.index("video")   # calibrated before the first video
+    assert all("gaze_samples" in c for c in record["comprehension"])
     assert all(len(v["percent_in_roi"]) == 5 for v in eye["validations"])
     for pair in record["ab"]:
         gaze = pair["gaze"]

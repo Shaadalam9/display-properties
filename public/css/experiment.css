@@ -45,3 +45,14 @@ body {
 .info-sheet { text-align: left; max-width: 760px; margin: 0 auto; font-size: 0.95em; }
 .info-sheet p { margin: 0.6em 0; }
 .consent-list { text-align: left; max-width: 760px; margin: 0.4em auto; }
+
+/* description above a video, the replay buttons, the open question's hints, the wanted-information table */
+.trial-description { max-width: 960px; margin: 0 auto 12px; }
+.replay-row { margin: 8px 0 16px; text-align: center; }
+button.replay { font-size: 15px; padding: 6px 14px; border: 1px solid #888; border-radius: 4px; background: #f4f4f4; cursor: pointer; }
+button.replay:hover { background: #e8e8e8; }
+.open-hints { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 24px; max-width: 900px; margin: 0 auto 16px; text-align: left; }
+.open-hints label { display: block; }
+table.wanted-info { margin: 0 auto 16px; border-collapse: collapse; text-align: left; }
+table.wanted-info th, table.wanted-info td { padding: 6px 12px; border-bottom: 1px solid #ddd; }
+table.wanted-info td:not(:first-child), table.wanted-info th { text-align: center; }

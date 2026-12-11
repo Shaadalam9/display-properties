@@ -60,15 +60,19 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
 3. Comprehension: short clips, in random order, that stop before the event; "what will the car do next?" (properties marked
    `in_comprehension: false`, explanation detail and manoeuvre cue, are left out because they name the answer).
 4. A baseline clip with the default display and an open question: what would you want this display to show, or show
-   differently? (required; analysed qualitatively, not part of the rule)
+   differently? Ten examples can be ticked (e.g. the path, the next action, why it acts, other road users, how sure
+   it is, "something else"), with text; at least one box or some text is required (analysed qualitatively and as
+   shares of ticked examples, not part of the rule).
 5. **Task A, BWS:** 13 trials of 4 properties (each property shown 3 times, 50 balanced versions), each with a
    preview of its two levels; participants pick the most and the least important for understanding what the car does
    and why.
-6. **Eye tracking set-up** (WebGazer, webcam; required to take part): 9-point calibration (each point clicked twice)
-   and a 5-point validation; one recalibration if any validation point had less than 50% of the gaze samples within
-   200 px. Gaze is recorded only during the A/B pairs (one estimate per 100 ms, screen pixels, with the videos'
-   positions); a second validation halfway through the pairs measures drift; the camera is switched off after the
-   last pair. No camera image is recorded or sent.
+6. **Eye tracking** (WebGazer, webcam; required to take part): before the first video, a 9-point calibration (each
+   point clicked twice) and a 5-point validation, with one recalibration if any validation point had less than 50% of
+   the gaze samples within 200 px. Gaze is recorded on every video from then on (comprehension, baseline, BWS
+   previews, A/B pairs; one estimate per 100 ms, screen pixels, with the videos' positions). Right before the A/B
+   pairs a validation (and one recalibration if needed) checks the calibration again, and a validation halfway
+   through the pairs measures drift; the camera is switched off after the last video. No camera image is recorded or
+   sent.
 7. **Task B, A/B pairs:** 17 pairs, each two clips side by side, played for at least 14 s before answering:
    6 tunable properties × 2 different scenes, 2 categorical properties × 1 scene, 2 catch pairs (identical clips), and
    1 pair of display vs no display. Per pair: "Did you notice a difference?" (yes/no), preference on a 5-point scale
@@ -80,7 +84,13 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
 7. Six attention checks, spread out: the BWS trials and A/B pairs are cut into six equal parts and one check goes
    before a random trial of each part; the study ends after 3 wrong
    answers (partial payment).
-8. Optional final comment.
+8. **What people want to see** (descriptive, not part of the rule): for 10 kinds of information (the path, the next
+   action, why, other road users, their paths, dangers, how sure the car is, speed, traffic signs, the route), "Would
+   you want the display to show this?" (no / maybe / yes / always).
+9. Optional final comment.
+
+Throughout, participants are asked to imagine sitting in the car as a passenger; every video can be replayed, and
+its description and length are shown above it.
 
 ## 3. Sample size and stopping rule
 

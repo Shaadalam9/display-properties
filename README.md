@@ -189,6 +189,8 @@ flowchart TD
    high level names the action in words (explanation detail, manoeuvre cue) are left out here, as they would give the
    answer away. With two scenes and about 10–20 answers per level, this measure is exploratory.
 4. **Open question (Task C):** a baseline clip, then "What would you want this display to show, or show differently?"
+   with ten examples to tick (the path, the next action, why, road users, danger, how sure it is, speed, distance,
+   less information, something else) and a text box.
 5. **Ranking (Task A):** Best-Worst Scaling. Each trial shows 4 properties; the participant picks the most and least
    important for understanding what the car is doing and why. Each property comes with a looping preview of its two
    levels side by side (360 px per level), so it is judged from what it looks like and not only from its name.
@@ -254,7 +256,12 @@ uv run --extra extract python scan_videos.py VIDEOS... --segments segments.csv -
 boxes, distances and track ids, an occlusion map and the explanation ramp (format documented in
 `avprops/clip_render.py`). The scenes use geometry from a perception pipeline (`data/geometry_pipeline/`): YOLO26x
 segmentation with ByteTrack, SegFormer road segmentation, Depth Anything V2 distances, a camera auto-calibration per
-clip, and a planned path anchored to the road from visual odometry of the car's actual motion. A scene's `camera` is
+clip, and the travelled distance per frame (visual odometry). The **planned path is the path the car really drove
+next**: the clips are recorded drives, so its future positions are known. `extract_trajectory.py` rebuilds it per clip
+(`avprops/trajectory.py`: forward distance from the geometry, heading change from the sideways flow of the far field
+in the video, with road users, the bonnet and logos left out, and no turning while the car stands still) into
+`data/trajectory/<clip>.json`; the renderer draws the next metres of it in each frame. Vehicles within 2.5 m of that
+path are the ones the car reacts to, highlighted from 3 s before they come near it. A scene's `camera` is
 only given where the auto-calibration found none. `extract_geometry.py` is a simpler fallback (YOLO segmentation,
 ByteTrack and a straight path in the car's lane).
 
@@ -341,10 +348,12 @@ URL parameters:
 [trust-crowdsourced](https://github.com/bazilinskyy/trust-crowdsourced)) estimates where on the screen the
 participant looks, once every 100 ms. A webcam is required (`eye_tracking` in `default.config`): the device check
 asks for one, the camera is checked right after consent, and the tracker is calibrated (9 points, clicked twice) and
-validated (5 points) just before the A/B pairs, with one recalibration if needed and a second validation halfway.
+validated (5 points) before the first video, with one recalibration if needed. Gaze is recorded on every video from
+then on; right before the A/B pairs a validation (and recalibration if needed) checks it again, and a second one
+runs halfway through the pairs.
 Each pair stores the gaze samples, the screen rectangles of both videos, a scroll log and when each video started,
 so `avprops/gaze.py` can place each sample on video A or B, at a position in it and a moment of the clip. WebGazer
-runs in the browser; no camera image is recorded or sent, and the camera is switched off after the last pair. Its
+runs in the browser; no camera image is recorded or sent, and the camera is switched off after the last video. Its
 error is about 100-200 px: enough to tell the two videos apart and give coarse positions within one. The
 validation plugin is a copy (`public/js/vendor/`) with one fix: it froze when a validation point got no gaze samples.
 

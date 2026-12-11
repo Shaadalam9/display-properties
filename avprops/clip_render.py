@@ -334,11 +334,20 @@ class ClipRenderer:
         self.camera = Camera({"camera": self.scene["camera"]} if self.scene.get("camera") else geometry.header)
         self.width, self.height = geometry.size
         self.fps = geometry.fps
+        # the planned path is the path the car really drove next (the clips are recorded
+        # drives; avprops/trajectory.py, extract_trajectory.py); clips without it fall back
+        # to the lane detected in each frame
+        from avprops.trajectory import load_trajectory
+        self._pose = load_trajectory(self.scene.get("clip"))
+        if self._pose is not None and self._pose["frames"] != len(geometry.frames):
+            raise ValueError(f"{self.scene.get('id')}: trajectory has {self._pose['frames']} frames, "
+                             f"the geometry {len(geometry.frames)}; run extract_trajectory.py again")
+        self._relevant_vehicles = self._vehicle_relevance()
         self._speed = self._speed_track()
         self._confidence = self._confidence_track()
         self._tracks = self._track_positions()
         self._markers = self._marker_tracks()
-        self._paths = self._smoothed_paths()
+        self._paths = self._smoothed_paths() if self._pose is None else None
 
     # --- per-clip tracks
 
@@ -373,7 +382,15 @@ class ClipRenderer:
         return out
 
     def _path(self, index: int, length_m: float) -> np.ndarray | None:
-        """The smoothed path of a frame, cut at length_m of arc."""
+        """The path of a frame, cut at length_m of arc: where the car drove next, or else the
+        smoothed lane centre."""
+        if self._pose is not None:
+            from avprops.trajectory import path_ahead
+            ground = path_ahead(self._pose, index, length_m)
+            if ground is None:
+                return None
+            ground = ground[ground[:, 1] > 1.0]   # nothing under the camera itself
+            return ground if len(ground) >= 2 else None
         ground = self._paths[index]
         if ground is None:
             return None
@@ -450,10 +467,53 @@ class ClipRenderer:
 
     # --- which road users
 
-    @staticmethod
-    def _relevant(frame: dict) -> list[dict]:
+    def _relevant(self, frame: dict) -> list[dict]:
+        index = int(frame["i"])
         return ([dict(d, kind="person") for d in frame.get("persons") or []]
-                + [dict(d, kind="vehicle") for d in frame.get("vehicles") or [] if d.get("relevant")])
+                + [dict(d, kind="vehicle") for k, d in enumerate(frame.get("vehicles") or [])
+                   if d.get("relevant") or (index, k) in self._relevant_vehicles])
+
+    def _vehicle_relevance(self, corridor_m: float = 2.5, reach_m: float = 30.0, ahead_s: float = 3.0,
+                           hold_s: float = 0.5) -> set[tuple[int, int]]:
+        """Vehicles that matter to the car: (frame, index in the frame's vehicles). With the
+        driven path known, a vehicle matters when the point where it meets the road lies within
+        corridor_m of the path the car takes in the next reach_m. A tracked vehicle is marked
+        from ahead_s before it first matters (so its highlight does not come late, once the car
+        is already close) until hold_s after it last does. Without a driven path: none (the
+        geometry's own "relevant" flags still count)."""
+        if self._pose is None:
+            return set()
+        from avprops.trajectory import path_ahead
+        hits: dict[int | tuple, list[int]] = {}
+        frames = self.geometry.frames
+        for index, frame in enumerate(frames):
+            vehicles = frame.get("vehicles") or []
+            if not vehicles:
+                continue
+            path = path_ahead(self._pose, index, reach_m)
+            if path is None:
+                continue
+            for k, d in enumerate(vehicles):
+                x0, y0, x1, y1 = d["box"]
+                if y1 <= self.camera.horizon + 2:
+                    continue
+                ground = self.camera.to_ground(np.array([[0.5 * (x0 + x1), y1]], float))[0]
+                half = 0.5 * (x1 - x0) * ground[1] / self.camera.focal   # half the vehicle's width
+                gap = np.min(np.hypot(path[:, 0] - ground[0], path[:, 1] - ground[1])) - half
+                if gap <= corridor_m and ground[1] <= reach_m:
+                    hits.setdefault(int(d["tid"]) if d.get("tid", -1) >= 0 else (index, k), []).append(index)
+        ahead, hold = int(round(ahead_s * self.fps)), int(round(hold_s * self.fps))
+        out: set[tuple[int, int]] = set()
+        for track, seen in hits.items():
+            if isinstance(track, tuple):
+                out.add(track)
+                continue
+            first, last = max(0, min(seen) - ahead), min(len(frames) - 1, max(seen) + hold)
+            for index in range(first, last + 1):
+                for k, d in enumerate(frames[index].get("vehicles") or []):
+                    if d.get("tid") == track:
+                        out.add((index, k))
+        return out
 
     def _everyone(self, frame: dict) -> list[dict]:
         persons = [dict(d, kind="person") for d in frame.get("persons") or []]
@@ -500,6 +560,13 @@ class ClipRenderer:
             lead = int(round(style.lead_time_s * self.fps))
             if lead > 0:
                 on = np.array([on[i:i + lead + 1].max() for i in range(len(on))])
+            # in a clip whose event comes late, the display is on by 2 s into the video, not
+            # only a few seconds before the end (it came too late; review, 2026-12-11)
+            if "start_s" in self.scene and on.any():
+                latest = int(round((float(self.scene["start_s"]) + 2.0) * self.fps))
+                first = int(np.argmax(on > 0))
+                if first > latest:
+                    on[latest:first] = 1.0
         n = int(round(style.fade_s * self.fps))
         if n > 1 and len(on) > 0:
             on = np.convolve(np.pad(on, (n, n), mode="edge"), np.ones(n) / n, mode="same")[n:-n]

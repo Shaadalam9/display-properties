@@ -29,7 +29,7 @@ flowchart LR
     scan --> geo["Perception pipeline<br/>road users, path, depth,<br/>camera calibration"]
     geo --> render["render_stimuli.py<br/>low and high clip<br/>per property and scene"]
     screen --> render
-    render --> exp["Online experiment<br/>ranking + A/B pairs"]
+    render --> exp["Online experiment<br/>importance ratings + A/B pairs"]
     exp --> ana["analysis.py<br/>pre-registered rules"]
     ana --> sel["~4 properties<br/>to personalise"]
 ```
@@ -40,7 +40,7 @@ flowchart LR
 3. A perception pipeline extracts, per frame, the road users, the car's planned path, distances and the camera
    calibration. The renderer draws the display from that geometry, once per property level, so the two clips of a
    pair differ in that one property only.
-4. Participants rank the properties (Best-Worst Scaling) and compare A/B clips; the analysis applies the selection
+4. Participants rate how important each property is and compare A/B clips; the analysis applies the selection
    rules.
 
 ## The properties
@@ -48,7 +48,7 @@ flowchart LR
 `study/properties.json` lists every candidate property with its source, its levels and why it was screened in or out.
 These are the 17 configurations the study checks. Each one is a single setting of the display; its two clips
 (low and high) differ only in that setting, everything else stays at the default. The clips below are the ones
-participants see next to each property on the ranking screens; in the A/B pairs they see the two levels as full
+participants see with each property on the importance pages; in the A/B pairs they see the two levels as full
 videos instead.
 
 **Planned path**
@@ -172,7 +172,7 @@ flowchart TD
     A[Consent and demographics] --> B[Questionnaires:<br/>trust in automation, affinity for technology]
     B --> C[Comprehension:<br/>clip stops, 'what will the car do next?']
     C --> D[Baseline clip + open question]
-    D --> E[Task A: rank properties<br/>13 Best-Worst Scaling trials]
+    D --> E[Task A: rate importance<br/>17 properties, one per page]
     E --> F[Task B: 17 A/B pairs<br/>6 tunable properties in 2 scenes each,<br/>2 categorical, 2 catch pairs,<br/>display vs no display]
     F --> H[Final comment, completion code]
 ```
@@ -191,9 +191,9 @@ flowchart TD
 4. **Open question (Task C):** a baseline clip, then "What would you want this display to show, or show differently?"
    with ten examples to tick (the path, the next action, why, road users, danger, how sure it is, speed, distance,
    less information, something else) and a text box.
-5. **Ranking (Task A):** Best-Worst Scaling. Each trial shows 4 properties; the participant picks the most and least
-   important for understanding what the car is doing and why. Each property comes with a looping preview of its two
-   levels side by side (360 px per level), so it is judged from what it looks like and not only from its name.
+5. **Importance (Task A):** the 17 properties one by one, one per page. The participant rates how important each is
+   for understanding what the car is doing and why (1–7). Each page has a large looping video of the property's two
+   levels side by side, so it is judged from what it looks like and not only from its name.
 6. **A/B pairs (Task B):** the same situation with a property at its low and high level (sides randomised): did you
    notice a difference, which display would you prefer while riding (A clearly, A slightly, no preference, B slightly,
    B clearly), and how much does the difference matter (1–7). Each participant compares 6 of the 9 tunable properties,
@@ -204,32 +204,32 @@ flowchart TD
 7. Six attention checks between the trials, one about the videos themselves; three wrong answers end the study, with a
    partial payment.
 
-The ranking always comes before the A/B pairs, so the ranking may shape how the pairs are judged; this is a limitation
+The importance ratings always come before the A/B pairs, so they may shape how the pairs are judged; this is a limitation
 of the design. The analysis of user types (preference by trust and affinity for technology) is exploratory: at the
 planned sample size it can only find large effects.
 
 <table>
   <tr>
-    <td width="45%"><img src="docs/figures/screen_ranking.jpg" alt="A ranking trial: four properties, each with a preview, most and least important"></td>
+    <td width="45%"><img src="docs/figures/screen_importance.jpg" alt="An importance page: one property, a video of its two levels and a scale from 1 to 7"></td>
     <td width="55%"><img src="docs/figures/screen_pair.jpg" alt="An A/B pair: the same scene with and without the manoeuvre cue, and the questions below"></td>
   </tr>
   <tr>
-    <td><em>Task A: a ranking trial.</em></td>
+    <td><em>Task A: the importance of one property.</em></td>
     <td><em>Task B: an A/B pair (here: the manoeuvre cue in Hanoi).</em></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/figures/preview.gif" width="640" alt="A ranking preview: highlight strength at its low and high level">
-  <br><em>A ranking preview: highlight strength, subtle (left) and strong (right).</em>
+  <img src="docs/figures/preview.gif" width="640" alt="A property example: highlight strength at its low and high level">
+  <br><em>A property example: highlight strength, subtle (left) and strong (right).</em>
 </p>
 
 Data is saved after every trial, so the answers of participants who stop early are kept. Every random assignment of a
-session (the BWS version out of 50 balanced versions, which properties are compared in which scenes, the sides, the
+session (the order of the importance ratings, which properties are compared in which scenes, the sides, the
 palette alternative, the catch pairs, the order of the pairs and the comprehension clips) comes from one of 500
 **participant plans** made in Python (`avprops/design.py`, `build_plans`) and stored in `public/design.json`. The
 server hands the plans out in turn (a counter in the database), so every run of consecutive participants is
-counterbalanced: each block of 50 plans uses every BWS version once, properties, scenes, palette alternatives and sides
+counterbalanced: in each block of 17 plans every property is rated at each position once, properties, scenes, palette alternatives and sides
 are spread evenly, a property is high on A in one of its scenes and on B in the other, and catch pairs never come first
 or back to back. The experiment logs the plan in its first row; `simulate.py` uses the same plans, so
 the experiment and the simulation cannot drift apart, and `plan_mismatches` checks a session against the plan it
@@ -254,9 +254,12 @@ uv run --extra extract python scan_videos.py VIDEOS... --segments segments.csv -
 
 **Geometry.** The renderer draws from per-frame overlay geometry: the planned path, the road users with outlines,
 boxes, distances and track ids, an occlusion map and the explanation ramp (format documented in
-`avprops/clip_render.py`). The scenes use geometry from a perception pipeline (`data/geometry_pipeline/`): YOLO26x
+`avprops/clip_render.py`). The geometry comes from a perception pipeline (`data/geometry_pipeline/`): YOLO26x
 segmentation with ByteTrack, SegFormer road segmentation, Depth Anything V2 distances, a camera auto-calibration per
-clip, and the travelled distance per frame (visual odometry). The **planned path is the path the car really drove
+clip, and the travelled distance per frame (visual odometry). `repair_geometry.py` then makes the version the scenes
+use (`data/geometry_repaired/`): the pipeline's outlines of vehicles that fill much of the picture stop part-way, so
+these are taken from a second pass of the same model at a smaller input size; detections on burnt-in maps, on the car's
+own bonnet and on a statue are dropped; and only road users and the bonnet hide the path. The **planned path is the path the car really drove
 next**: the clips are recorded drives, so its future positions are known. `extract_trajectory.py` rebuilds it per clip
 (`avprops/trajectory.py`: forward distance from the geometry, heading change from the sideways flow of the far field
 in the video, with road users, the bonnet and logos left out, and no turning while the car stands still) into
@@ -270,12 +273,13 @@ ByteTrack and a straight path in the car's lane).
 ```bash
 uv sync --extra extract                                  # detection and tracking dependencies
 uv run python extract_geometry.py --device mps           # fallback geometry (cuda:0 on a GPU host)
+uv run --extra extract python repair_geometry.py         # whole outlines for large vehicles (needs data/models/yolo26x-seg.pt)
 uv run python render_stimuli.py --calibrate              # check each scene's camera constants
 uv run python render_stimuli.py --preview                # a still of every clip, as a contact sheet
 uv run python propose_events.py                          # event windows to check by eye (--apply writes them)
 uv run python render_stimuli.py                          # the clips, as H.264, into public/stimuli/
 uv run python render_stimuli.py --check --delivered      # how much each pair differs, on the delivered clips
-uv run python render_stimuli.py --previews               # the ranking previews, from the rendered clips
+uv run python render_stimuli.py --previews               # the property examples, from the rendered clips
 uv run python make_design.py                             # uses the check to pick scenes per property
 uv run python make_figures.py                            # the figures in this README
 ```
@@ -295,7 +299,7 @@ public/stimuli/
 │   ├── palette_id_high_minimalist_hud.mp4
 │   └── palette_id_high_high_saliency.mp4
 ├── valencia_calm/ ... (18 more scenes)
-└── previews/                            17 short side-by-side clips for the ranking screens
+└── previews/                            17 short side-by-side clips for the importance pages
 ```
 
 Each scene folder holds 1 baseline + 1 no-display clip + 16 properties × 2 levels + the palette's 4 versions = 38
@@ -334,7 +338,7 @@ MongoDB connection string they go to MongoDB instead, as in ehmi-vehicles.
 URL parameters:
 * `debug=true`: log to the browser console, skip the device check, allow continuing before a video ends, show the
   names of missing clips, and mark the data as debug (excluded from the analysis).
-* `skip_to=tasks` (with `debug=true`): start at the ranking and A/B tasks.
+* `skip_to=tasks` (with `debug=true`): start at the importance ratings and A/B tasks.
 * `save_data=false`: do not send data to the server.
 * `worker_code=<code>`: participant code to store with the data and show on the finish page. `PROLIFIC_PID` is used
   when present; otherwise a random 14-character code is made.
@@ -399,7 +403,7 @@ Outputs go to `_output/` (not in git, as they hold personal data):
 * `participants.csv`: every participant: finished, attention answers, questionnaire scores, false alarms in the catch
   pairs, whether they preferred no display, comprehension, excluded and why. IP addresses appear only as placeholders
   (0.0.0.1, 0.0.0.2, ...).
-* `summary.csv`: per property its type, the BWS score with bootstrap CI, noticing (raw and minus the false-alarm
+* `summary.csv`: per property its type, the mean importance rating with bootstrap CI, noticing (raw and minus the false-alarm
   rate), the preference split (high, low, none) and majority, importance, the heterogeneity H, the score, the
   probability of being selected, comprehension after the low vs the high clip (Fisher's exact test), the correlation
   of choosing the high level with each questionnaire score, and its status.
@@ -420,7 +424,7 @@ from people who do not care.
 3. **People differ.** The heterogeneity H is the intraclass correlation of a participant's choices in the two scenes
    (participants who chose a level in both). It is about 0 when people do not care or all prefer the same level, and
    about 1 when they hold stable, opposite preferences. It must be at least `heterogeneity_min` (0.30).
-4. **Ranked.** Among the remaining properties, importance (the BWS score rescaled to 0..1) × H ranks them, and the top
+4. **Ranked.** Among the remaining properties, importance (the mean rating rescaled to 0..1) × H ranks them, and the top
    `select_n` (4) are selected; fewer if fewer qualify. A bootstrap over participants gives each property's
    probability of being selected, reported next to the choice.
 
@@ -434,11 +438,11 @@ answer from a large virtual population. Across 80 simulated studies per size, ea
 
 | Usable participants | Picked a wrong property | Clearly wrong (far from every cut-off) | Missed a right one | Exactly right |
 |---|---|---|---|---|
-| 300 | 45% | 20% | 10% | 51% |
-| 450 | 26% | 6% | 12% | 62% |
-| 600 | 18% | 5% | 8% | 78% |
-| 800 | 20% | 5% | 10% | 70% |
-| 1000 | 18% | 4% | 14% | 71% |
+| 300 | 30% | 11% | 11% | 60% |
+| 450 | 25% | 6% | 21% | 56% |
+| 600 | 20% | 4% | 11% | 71% |
+| 800 | 20% | 4% | 10% | 72% |
+| 1000 | 28% | 5% | 12% | 60% |
 
 The errors level off at about 600 usable participants; what remains are properties close to a cut-off. Fix the
 thresholds on the pilot (under its own `study_id`), then pre-register the rule, these error rates and N.
@@ -448,7 +452,7 @@ Settings are read from `config`, secrets from `secret`; create them from `defaul
 there is no `config`, `default.config` is used).
 * `path_data`, `files_heroku`, `download_data`: where the data is (and, with MongoDB, whether to export it first;
   needs `mongoexport` and `mongodb_uri` in `secret`).
-* `bws_items_per_trial`, `bws_appearances_per_item`, `bws_design_versions`: the BWS design.
+* `design_seed`: the seed of the participant plans. `rating_scale_points` (7): the scale of the importance ratings.
 * `ab_tunable_per_participant` (6), `ab_scenes_per_property` (2), `ab_categorical_per_participant` (2),
   `ab_catch_pairs` (2), `ab_no_display`, `ab_collect_ratings` (the three per-clip ratings; off), `comprehension`,
   `questionnaires`: the parts of the study.
@@ -458,7 +462,7 @@ there is no `config`, `default.config` is used).
 * `colour_properties_without_cvd`: leave participants with a colour vision deficiency out of the main results of
   `colour_dependent` properties (they are still compared in `subgroups.csv`).
 * Exclusions: `exclude_debug`, `exclude_unfinished`, `exclude_incomplete` (a finished record must hold the consent,
-  every BWS trial and every A/B pair), `attention_max_wrong`, `min_median_bws_rt_ms`, `max_catch_noticed` (off),
+  every importance rating and every A/B pair), `attention_max_wrong`, `min_median_rating_rt_ms`, `max_catch_noticed` (off),
   `max_hidden_ab_share`, and `exclude_duplicate_ip` (keep only the first participant from each IP address, as in
   [Bazilinskyy et al., 2022](https://doi.org/10.54941/ahfe1002444); only a session that ended, finished or stopped by
   the attention checks, counts as first, so a participant who reloads the page and finishes under a new code is kept).

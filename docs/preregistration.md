@@ -5,12 +5,12 @@
 Draft written from the code and settings that will run the study, so every number below is the one the analysis
 uses. Items marked **[decide]** still need a decision; after the pilot, the final version is frozen on OSF together
 with the commit hash of this repository and the settings fingerprint that `analysis.py` prints in `report.md`
-(currently `default.config (sha256 2214130e3a01)`, it changes with any setting).
+(currently `default.config (sha256 0b48b4999a3c)`, it changes with any setting).
 
 ## 1. Research questions
 
 * **RQ1.** Which visual properties of an AV explanation display do people consider most important for understanding
-  what the vehicle does and why? (Task A, Best-Worst Scaling)
+  what the vehicle does and why? (Task A, importance ratings)
 * **RQ2.** For which properties do people notice the difference between two levels, care about it, and disagree about
   the preferred level, so that personalising it is worthwhile? (Task B, A/B video pairs)
 * **RQ3.** Do noticing and preferences differ with the criticality of the driving situation, between clips from the
@@ -43,12 +43,12 @@ driving and asked to imagine the car drives itself.
 
 **Assignment.** 500 participant plans are generated in advance (`design.json`, seed 2026) and handed out in turn by
 the server (participant 1 gets plan 0, the next plan 1, and so on), so every run of consecutive participants is
-counterbalanced: each block of 50 plans uses each of the 50 BWS versions once, and the properties a participant
+counterbalanced: in each block of 17 plans every property is rated at each position once, and the properties a participant
 compares, the scenes each is compared in, the palette alternative, the catch pairs and the comprehension clips' property
-and level are each spread evenly over the plans (least used so far, ties at random). A plan fixes the BWS version, the
+and level are each spread evenly over the plans (least used so far, ties at random). A plan fixes the order of the ratings, the
 order and content of all A/B pairs and the comprehension clips. The logged plan is checked against what the participant
-actually saw (`plan_mismatches`). The task order is fixed (comprehension, baseline, BWS, then A/B pairs): the BWS
-ranking comes before the A/B pairs so that it is not swayed by the few properties a participant happens to compare.
+actually saw (`plan_mismatches`). The task order is fixed (comprehension, baseline, importance ratings, then A/B pairs): the
+ratings come before the A/B pairs so that they are not swayed by the few properties a participant happens to compare.
 
 **Procedure.**
 
@@ -63,13 +63,13 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
    differently? Ten examples can be ticked (e.g. the path, the next action, why it acts, other road users, how sure
    it is, "something else"), with text; at least one box or some text is required (analysed qualitatively and as
    shares of ticked examples, not part of the rule).
-5. **Task A, BWS:** 13 trials of 4 properties (each property shown 3 times, 50 balanced versions), each with a
-   preview of its two levels; participants pick the most and the least important for understanding what the car does
-   and why.
+5. **Task A, importance:** the 17 properties one by one, one per page, each with a short looping video of its two
+   levels side by side (four for the palette); participants rate how important it is for them to understand what the
+   car does and why (1 = not important at all, 7 = extremely important).
 6. **Eye tracking** (WebGazer, webcam; required to take part): before the first video, a 9-point calibration (each
    point clicked twice) and a 5-point validation, with one recalibration if any validation point had less than 50% of
-   the gaze samples within 200 px. Gaze is recorded on every video from then on (comprehension, baseline, BWS
-   previews, A/B pairs; one estimate per 100 ms, screen pixels, with the videos' positions). Right before the A/B
+   the gaze samples within 200 px. Gaze is recorded on every video from then on (comprehension, baseline,
+   importance pages, A/B pairs; one estimate per 100 ms, screen pixels, with the videos' positions). Right before the A/B
    pairs a validation (and one recalibration if needed) checks the calibration again, and a validation halfway
    through the pairs measures drift; the camera is switched off after the last video. No camera image is recorded or
    sent.
@@ -81,7 +81,7 @@ ranking comes before the A/B pairs so that it is not swayed by the few propertie
    participant's pairs have the high level (or the display) on A. The pairs are in random order, with two pairs of the
    same property, or of the same scene, never one after the other, and the catch pairs not among the first two and not
    next to each other.
-7. Six attention checks, spread out: the BWS trials and A/B pairs are cut into six equal parts and one check goes
+7. Six attention checks, spread out: the importance pages and A/B pairs are cut into six equal parts and one check goes
    before a random trial of each part; the study ends after 3 wrong
    answers (partial payment).
 8. **What people want to see** (descriptive, not part of the rule): for 10 kinds of information (the path, the next
@@ -103,13 +103,13 @@ noise, give these error rates of the selection rule:
 
 | Usable N | Any wrong pick | Clearly wrong pick | Missed a true property | Exactly the right four |
 |---|---|---|---|---|
-| 300 | 45% | 20% | 10% | 51% |
-| 450 | 26% | 6% | 12% | 62% |
-| 600 | 18% | 5% | 8% | 78% |
-| 800 | 20% | 5% | 10% | 70% |
-| 1000 | 18% | 4% | 14% | 71% |
+| 300 | 30% | 11% | 11% | 60% |
+| 450 | 25% | 6% | 21% | 56% |
+| 600 | 20% | 4% | 11% | 71% |
+| 800 | 20% | 4% | 10% | 72% |
+| 1000 | 28% | 5% | 12% | 60% |
 
-Errors drop steeply up to about 600 and hardly after. **Stopping rule:** recruit in batches; after each batch count the
+Errors drop up to about 600 and not clearly after (each row is 80 simulated studies, so a few points are noise). **Stopping rule:** recruit in batches; after each batch count the
 usable participants with the exclusions of section 4 (without looking at the results); stop when 600 are reached, or
 at **[decide: a cap, e.g. 1000 recruited or the budget]**, whichever comes first. The pilot (about 20 participants,
 own `study_id`) is not part of the sample.
@@ -120,11 +120,11 @@ A participant is excluded if any of these holds (`apply_exclusions`, settings in
 
 * debug session, or another `study_id` or design version;
 * did not finish (left before the last page, or stopped by the attention checks);
-* a finished record that lacks the consent, any BWS trial or any A/B pair;
+* a finished record that lacks the consent, any importance rating or any A/B pair;
 * a later session from an IP address whose earlier session ended (finished or stopped by the attention checks); the
   first such session is kept;
 * more than 1 wrong attention answer;
-* median BWS response time below 1500 ms;
+* median response time of the importance ratings below 1500 ms;
 * the browser tab hidden during more than half of the A/B pairs;
 * rows from more than one browser session, or finished in less than 8 minutes by the server's clock (server session
   token);
@@ -137,21 +137,20 @@ they are kept in, as people with a colour vision deficiency are part of that que
 
 ## 5. Measures
 
-* **BWS score** per property: per participant (times best − times worst) / times shown, averaged over participants,
-  with a bootstrap 95% CI (2000 samples).
+* **Importance** per property: the mean rating (1–7) over participants, with a bootstrap 95% CI (2000 samples).
 * **Noticing** per property: share of its pairs in which a difference was reported, minus the false-alarm rate (share
   of catch pairs in which a difference was reported, pooled over participants).
 * **Preference**: share preferring the high level, the low level, no preference; mean graded preference.
 * **Heterogeneity H** per property: one-way intraclass correlation of the direction of each participant's two choices
   (high = 1, low = −1), among participants who chose a level in both scenes (no-preference answers left out). H is
   near 0 when people agree or choose at random, and near 1 when people hold stable but opposite preferences.
-* **Importance** (7 points) per pair; **comprehension** correct/incorrect; questionnaire scores.
+* **How much the difference matters** (7 points) per pair; **comprehension** correct/incorrect; questionnaire scores.
 
 ## 6. Primary analysis: the selection rule
 
 1. Only tunable properties (continuous or ordinal) are eligible.
 2. A property qualifies if its corrected noticing is at least **0.70** and its **H is at least 0.30**.
-3. Qualifying properties are ranked by **score = importance × H**, with importance = (BWS score + 1) / 2 on 0..1.
+3. Qualifying properties are ranked by **score = importance × H**, with importance = (mean rating − 1) / 6 on 0..1.
 4. The **top 4** are selected (fewer if fewer qualify).
 5. A bootstrap over participants (500 samples) gives each property's probability of being selected; it is reported
    but does not change the selection.
@@ -172,7 +171,7 @@ the standard one, not pooled); *eligible, below cut-off*.
 * **Gaze (exploratory):** among participants whose calibration passed (every validation point at least 50% within
   200 px), per property: share of the pair time on the two videos, switches between them, and the share of on-video
   time on the video then preferred. Failing the calibration excludes a participant from the gaze analysis only.
-* **RQ4:** the BWS ranks and selection statuses of highlight strength, path visibility, background dimming and colour
+* **RQ4:** the importance ranks and selection statuses of highlight strength, path visibility, background dimming and colour
   palette.
 
 Secondary tests are reported with their p-values, without a correction, and described as exploratory.

@@ -35,11 +35,11 @@ def assert_complete(record):
     assert record["finished"] and record["consent"]
     assert record["attention"]["shown"] >= 5 and record["attention"]["passed"]
     assert plan_mismatches(record) == []
-    assert len(record["bws"]) == len(design["bws"]["versions"][0])
+    assert len(record["importance"]) == len(design["properties"])
     simulated = rows_to_records([row for doc in simulate.simulate(design, 1, 0, CONFIG)[0] for row in doc["data"]],
                                 CONFIG["attention_max_wrong"])[0]
     assert set(simulated) <= set(record), f"missing in the real record: {set(simulated) - set(record)}"
-    for part in ("bws", "ab", "comprehension"):
+    for part in ("importance", "ab", "comprehension"):
         missing = set(simulated[part][0]) - set(record[part][0])
         assert not missing, f"{part}: fields the simulator writes but the front end does not: {missing}"
     for key in ("age", "nationality", "country_residence", "gender", "colour_vision_deficiency"):
@@ -64,7 +64,7 @@ def test_live_session_matches_its_plan(tmp_path):
     data = tmp_path / "entries.jsonl"
     with server(data) as url:
         screens = run_session(url, "livecheck")
-    assert screens.count("bws") == 13 and screens.count("pair") == 17
+    assert screens.count("rating") == 17 and screens.count("pair") == 17
     record = record_from(data)
     assert_complete(record)
     assert record["server_sessions"] == 1 and record["server_minutes"] is not None

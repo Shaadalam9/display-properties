@@ -115,13 +115,14 @@ var STUDY_TEXT = {
         ['route', 'The route and time to arrival']
     ],
     wantedLevels: [['no', 'No'], ['maybe', 'Maybe'], ['yes', 'Yes'], ['always', 'Yes, all the time']],
-    bwsIntro:
-        '<h1>Part 1: what matters most</h1>' +
-        '<p>Next you will see groups of display properties.</p>' +
-        '<p>You still sit in the car as a passenger. In each group, choose the property that is ' +
-        '<strong>most</strong> important for you to understand what the car is doing and why, and the one that is ' +
-        '<strong>least</strong> important.</p>' +
-        '<p>Each property has a short example video: the left side shows one end of it, the right side the other.</p>',
+    importanceIntro:
+        '<h1>Part 1: what is important to you</h1>' +
+        '<p>Next you will see the parts of the display one by one, one per page.</p>' +
+        '<p>You still sit in the car as a passenger. For each part, say how important it is for you to understand ' +
+        'what the car is doing and why.</p>' +
+        '<p>Each page has a short example video (5 seconds, it repeats and you can replay it). It shows the same moment ' +
+        'in different versions, side by side. Rate how important this part of the display is, not which version you ' +
+        'like better. Please use the whole scale: some parts may matter much more to you than others.</p>',
     abIntro:
         '<h1>Part 2: comparing videos</h1>' +
         '<p>Next you will see pairs of videos, A and B, of the same situation. In both, you sit in the car as a ' +

@@ -1,4 +1,3 @@
-import itertools
 import json
 
 import numpy as np
@@ -8,14 +7,13 @@ import pytest
 from avprops.analysis import analyse, apply_exclusions, expected_trials
 from avprops.common import load_config, load_properties, load_scenes
 from avprops.crowd import read_documents, read_rows, rows_to_records
-from avprops.design import build_design, bws_version
+from avprops.design import build_design, rating_orders
 from simulate import simulate
 
 
 @pytest.fixture(scope="module")
 def config():
     cfg = load_config()
-    cfg["bws_design_versions"] = 10
     return cfg
 
 
@@ -29,27 +27,15 @@ def records_from(documents, config):
     return rows_to_records(rows, config["attention_max_wrong"])
 
 
-@pytest.mark.parametrize("n_items,k,r", [(21, 4, 3), (14, 4, 4), (12, 5, 3), (5, 5, 2)])
-def test_bws_version_is_balanced(n_items, k, r):
-    blocks = bws_version(n_items, k, r, np.random.default_rng(0))
-    counts = np.bincount([i for b in blocks for i in b], minlength=n_items)
-    assert all(len(set(b)) == k for b in blocks), "an item appears twice in one trial"
-    assert counts.min() >= r and counts.max() - counts.min() <= 1
-
-
-def test_bws_pairs_are_spread(design):
-    ids = [p["id"] for p in design["properties"]]
-    for version in design["bws"]["versions"]:
-        pairs = {pair: 0 for pair in itertools.combinations(sorted(ids), 2)}
-        for block in version:
-            for pair in itertools.combinations(sorted(block), 2):
-                pairs[pair] += 1
-        assert max(pairs.values()) <= 2
+def test_rating_orders_are_latin_squares():
+    orders = np.array(rating_orders(17, np.random.default_rng(0)))
+    for lines in (orders, orders.T):      # every property once per participant and once per position
+        assert all(sorted(line) == list(range(17)) for line in lines)
 
 
 def test_screened_out_properties_are_not_shown(config, design):
     dropped = {p["id"] for p in load_properties(config, screened_only=False) if not p["screened_in"]}
-    shown = {i for v in design["bws"]["versions"] for b in v for i in b}
+    shown = {design["properties"][k]["id"] for plan in design["plans"] for k in plan["ratings"]}
     assert dropped and not dropped & shown
 
 
@@ -73,7 +59,7 @@ def test_rows_become_one_record_per_worker(design, config):
     assert len(records) == 4
     rec = records[0]
     assert rec["finished"] and rec["consent"]
-    assert len(rec["bws"]) == len(design["bws"]["versions"][rec["bws_version"]])
+    assert [t["property"] for t in rec["importance"]] == rec["logged_plan"]["ratings"]
     ab = design["ab"]
     pairs = [p for p in rec["ab"] if not p["catch"] and p["property"] != "no_display"]
     assert len(pairs) == ab["tunable_per_participant"] * ab["scenes_per_property"] + ab["categorical_per_participant"]
@@ -89,7 +75,7 @@ def test_rows_become_one_record_per_worker(design, config):
 def test_analysis_recovers_simulated_truth(config, design):
     documents, truth = simulate(design, n=400, seed=5, config=config)  # five tunable two-type properties
     summary = analyse(records_from(documents, config), load_properties(config), config)["summary"]
-    assert np.corrcoef(summary["bws_score"], [truth[p]["bws_score"] for p in summary.index])[0, 1] > 0.95
+    assert np.corrcoef(summary["rating"], [truth[p]["rating"] for p in summary.index])[0, 1] > 0.95
     # H is recovered where enough participants chose a level in both scenes
     enough = summary[summary["H_n"] >= 40]
     assert np.corrcoef(enough["H"], [truth[p]["H"] for p in enough.index])[0, 1] > 0.7
@@ -123,7 +109,7 @@ def test_exclusions(config, design):
     for row in rows1:
         row["debug"] = True
     for row in rows2:
-        if row["task"] == "bws":
+        if row["task"] == "importance":
             row["rt"] = 200
     documents[3]["data"] = [row for row in rows3 if row["task"] != "final"]
     result = analyse(records_from(documents, config), load_properties(config), config)
@@ -267,9 +253,9 @@ def test_forged_completion_is_flagged_and_left_out(config, design, tmp_path):
     records = records_with_ips(documents + [forged], config, tmp_path)
     properties = load_properties(config)
     result = analyse(records, properties, config)
-    bws, ab = expected_trials(config, properties)
+    ratings, ab = expected_trials(config, properties)
     reasons = result["exclusions"].set_index("pid")["reasons"]
-    assert reasons["AVFORGEDCODE00"] == f"incomplete data (no consent, 0 of {bws} BWS trials, 0 of {ab} A/B pairs)"
+    assert reasons["AVFORGEDCODE00"] == f"incomplete data (no consent, 0 of {ratings} importance ratings, 0 of {ab} A/B pairs)"
     assert result["n_kept"] == 3
     review = payments(records, config, properties).set_index("code")["review"]
     assert review["AVFORGEDCODE00"].startswith("incomplete data") and review["sim0000"] == ""
@@ -314,7 +300,7 @@ def test_public_export_has_no_codes_ips_or_exact_ages(config, design, tmp_path):
     people = tables["participants"]
     assert sorted(people["participant"]) == [f"P{k:04d}" for k in range(1, 6)]
     assert "age" not in people and people["age_band"].str.match(r"^\d+(-\d+|\+)$").all()
-    assert len(tables["ab"]) and len(tables["bws"])
+    assert len(tables["ab"]) and len(tables["importance"])
 
 
 def test_payment_status(config, design):
@@ -393,13 +379,13 @@ def test_plans_follow_the_design(design):
 
 def test_plans_are_counterbalanced(design):
     """Plans are handed out in turn, so any run of consecutive plans is balanced, as in a
-    counterbalanced design: BWS versions, compared properties, scenes per property and sides."""
+    counterbalanced design: rating orders, compared properties, scenes per property and sides."""
     from collections import Counter
     from avprops.design import expand_plan
     plans = [expand_plan(raw, design) for raw in design["plans"]]
-    n_versions = len(design["bws"]["versions"])
-    for start in range(0, len(plans) - n_versions + 1, n_versions):  # every block uses each version once
-        assert sorted(p["bws_version"] for p in plans[start:start + n_versions]) == list(range(n_versions))
+    n = len(design["properties"])
+    for start in range(0, len(plans) - n + 1, n):  # in every block each property is at each position once
+        assert all(len(set(position)) == n for position in zip(*(p["ratings"] for p in plans[start:start + n])))
     real = [[q for q in p["pairs"] if not q["catch"]] for p in plans]
     kind = {p["id"]: p["type"] for p in design["properties"]}
     for group in (lambda k: kind[k] != "categorical", lambda k: kind[k] == "categorical"):
@@ -423,17 +409,17 @@ def test_plans_are_counterbalanced(design):
 def test_every_campaign_is_balanced_on_its_own(design):
     """Each campaign (participant region) gets plans 0, 1, 2, ... from its own counter, so each
     region's participants are a prefix of the plan list. Every prefix must be balanced, not only
-    the full list: BWS versions not repeated within a block, compared properties and their scenes
+    the full list: no property twice at a position within a block of rating orders, compared properties and their scenes
     within one participant of each other, and the high level on side A in half of each property's
     pairs (within one)."""
     from collections import Counter
     from avprops.design import expand_plan
     plans = [expand_plan(raw, design) for raw in design["plans"]]
     kind = {p["id"]: p["type"] for p in design["properties"]}
-    n_versions = len(design["bws"]["versions"])
-    versions = [p["bws_version"] for p in plans]
-    assert all(len(set(versions[i:i + n_versions])) == len(versions[i:i + n_versions])
-               for i in range(0, len(versions), n_versions))
+    size = len(design["properties"])
+    for start in range(0, len(plans), size):
+        block = [p["ratings"] for p in plans[start:start + size]]
+        assert all(len(set(position)) == len(block) for position in zip(*block))
     per_property = design["ab"]["scenes_per_property"]
     for n in range(1, min(len(plans), 200) + 1):
         real = [q for p in plans[:n] for q in p["pairs"] if not q["catch"] and q["property"] != "no_display"]
@@ -479,10 +465,10 @@ def test_simulated_sessions_follow_their_logged_plan(config, design):
     documents, _ = simulate(design, n=20, seed=17, config=config)
     records = records_from(documents, config)
     assert all(r["plan_index"] is not None for r in records)
-    assert [plan_mismatches(r, design) for r in records] == [[] for _ in records]
+    assert [plan_mismatches(r) for r in records] == [[] for _ in records]
     # a drifted record is caught
     records[0]["ab"][0]["scene"] = "somewhere_else"
-    assert plan_mismatches(records[0], design)
+    assert plan_mismatches(records[0])
 
 
 def test_palette_is_reported_per_alternative(config, design):
@@ -511,7 +497,7 @@ def test_public_data_reproduce_the_analysis(config, design, tmp_path):
         table.to_csv(tmp_path / f"{name}.csv", index=False)
     public = analyse(load_public(tmp_path, [q["id"] for q in questionnaires]), properties, config, questionnaires)
     assert public["n_kept"] == raw["n_kept"] < 120     # the same participants kept
-    columns = ["bws_score", "noticed_corrected", "H", "H_n", "score", "majority_by_variant", "status"]
+    columns = ["rating", "noticed_corrected", "H", "H_n", "score", "majority_by_variant", "status"]
     pd.testing.assert_frame_equal(public["summary"][columns].sort_index(), raw["summary"][columns].sort_index())
 
 

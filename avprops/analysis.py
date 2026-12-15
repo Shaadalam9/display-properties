@@ -5,11 +5,11 @@ The steps mirror the study design:
 
 1. Exclusions: debug sessions, other studies, unfinished sessions, finished records that
    lack trials, later sessions from an address whose earlier session ended, too many wrong
-   attention answers, implausibly fast BWS answers, A/B pairs answered with the tab hidden
+   attention answers, implausibly fast importance ratings, A/B pairs answered with the tab hidden
    too often. The analysis stops when the kept participants saw different versions of the
    design, unless ``design_versions`` names the version(s) to analyse.
-2. Task A (BWS): per participant, (times best - times worst) / times shown for each
-   property; the property's score is the mean over participants with a bootstrap CI.
+2. Task A (importance): each participant rates every property once (1-7); the property's
+   rating is the mean over participants with a bootstrap CI.
 3. Task B (A/B pairs): each participant compares some properties, each in two scenes, with a
    graded answer (A clearly .. no preference .. B clearly). Per property: the share who noticed
    the difference minus the false-alarm rate (noticing in catch pairs of two identical clips);
@@ -20,7 +20,7 @@ The steps mirror the study design:
 4. Selection: only continuous and ordinal properties can be tuned, so only they are eligible;
    categorical ones are settled by the majority preference. Among the eligible properties that
    are noticed (``noticed_min_share`` after the false-alarm correction) and on which people
-   differ (H at least ``heterogeneity_min``), the score importance x H ranks them (importance = the BWS score on 0..1) and the top ``select_n`` are selected. A
+   differ (H at least ``heterogeneity_min``), the score importance x H ranks them (importance = the mean rating on 0..1) and the top ``select_n`` are selected. A
    bootstrap over participants gives each property's probability of being selected.
 
 Alongside the selection:
@@ -93,24 +93,22 @@ def ended(rec: dict, config: dict) -> bool:
 
 
 def expected_trials(config: dict, properties: list[dict]) -> tuple[int, int]:
-    """BWS trials and A/B pairs (catch pairs and the display vs no display pair included) that
+    """Importance ratings and A/B pairs (catch pairs and the display vs no display pair included) that
     every participant gets, as design.build_design and the experiment make them."""
     from avprops.design import ab_counts
-    n_items = len(properties)
-    k = min(config["bws_items_per_trial"], n_items)
-    bws = math.ceil(n_items * config["bws_appearances_per_item"] / k)
     tunable, categorical = ab_counts(config, properties)
     pairs = tunable * int(config["ab_scenes_per_property"]) + categorical
-    return bws, pairs + int(config.get("ab_catch_pairs", 0)) + int(bool(config.get("ab_no_display", False)))
+    return len(properties), pairs + int(config.get("ab_catch_pairs", 0)) + int(bool(config.get("ab_no_display", False)))
 
 
 def missing_data(rec: dict, expected: tuple[int, int]) -> str:
-    """What a record lacks of a whole session ("" when nothing): consent, BWS trials, A/B pairs.
+    """What a record lacks of a whole session ("" when nothing): consent, importance ratings, A/B pairs.
     The server stores whatever rows it is sent, so a record can hold a last row and little else."""
-    bws, ab = expected
+    ratings, ab = expected
     missing = [] if rec.get("consent") else ["no consent"]
-    if len(rec.get("bws", [])) < bws:
-        missing.append(f"{len(rec.get('bws', []))} of {bws} BWS trials")
+    rated = len({t["property"] for t in rec.get("importance", [])})
+    if rated < ratings:
+        missing.append(f"{rated} of {ratings} importance ratings")
     if len(rec.get("ab", [])) < ab:
         missing.append(f"{len(rec.get('ab', []))} of {ab} A/B pairs")
     return ", ".join(missing)
@@ -159,9 +157,9 @@ def apply_exclusions(records: list[dict], config: dict,
         attention = rec.get("attention") or {}
         if not attention.get("passed", False):
             reasons.append(f"more than {config['attention_max_wrong']} wrong attention answers")
-        rts = [t["rt_ms"] for t in rec.get("bws", [])]
-        if rts and float(np.median(rts)) < config["min_median_bws_rt_ms"]:
-            reasons.append("BWS answered too fast")
+        rts = [t["rt_ms"] for t in rec.get("importance", [])]
+        if rts and float(np.median(rts)) < config["min_median_rating_rt_ms"]:
+            reasons.append("importance rated too fast")
         ab = rec.get("ab", [])
         if ab and np.mean([bool(p.get("hidden")) for p in ab]) > config["max_hidden_ab_share"]:
             reasons.append("tab hidden during too many A/B pairs")
@@ -202,25 +200,17 @@ def questionnaire_scores(rec: dict, questionnaires: list[dict]) -> dict[str, flo
     return scores
 
 
-def bws_individual(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
-    """Participants x properties matrix of (best - worst) / shown, NaN where never shown."""
+def rating_individual(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
+    """Participants x properties matrix of the importance ratings, NaN where not rated."""
     rows = {}
     for rec in records:
-        shown = dict.fromkeys(prop_ids, 0)
-        score = dict.fromkeys(prop_ids, 0)
-        for trial in rec.get("bws", []):
-            for item in trial["items"]:
-                if item in shown:
-                    shown[item] += 1
-            if trial["best"] in score:
-                score[trial["best"]] += 1
-            if trial["worst"] in score:
-                score[trial["worst"]] -= 1
-        rows[rec["pid"]] = {p: (score[p] / shown[p] if shown[p] else np.nan) for p in prop_ids}
+        given = {t["property"]: float(t["rating"]) for t in rec.get("importance", [])}
+        rows[rec["pid"]] = {p: given.get(p, np.nan) for p in prop_ids}
     return pd.DataFrame.from_dict(rows, orient="index", columns=prop_ids)
 
 
-def bws_summary(individual: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
+def rating_summary(individual: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
+    """Mean importance rating per property with a bootstrap CI over participants, and its rank."""
     rng = np.random.default_rng(seed)
     values = individual.to_numpy(dtype=float)
     n = len(values)
@@ -230,13 +220,9 @@ def bws_summary(individual: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFram
         lo, hi = np.nanpercentile(boots, [2.5, 97.5], axis=0)
     else:
         lo = hi = np.full(values.shape[1], np.nan)
-    out = pd.DataFrame({
-        "bws_score": means,
-        "bws_ci_low": lo,
-        "bws_ci_high": hi,
-        "bws_n": np.sum(~np.isnan(values), axis=0),
-    }, index=individual.columns)
-    out["bws_rank"] = out["bws_score"].rank(ascending=False, method="min")
+    out = pd.DataFrame({"rating": means, "rating_ci_low": lo, "rating_ci_high": hi,
+                        "rating_n": np.sum(~np.isnan(values), axis=0)}, index=individual.columns)
+    out["rating_rank"] = out["rating"].rank(ascending=False, method="min")
     return out
 
 
@@ -493,12 +479,13 @@ def subgroup_summary(records: list[dict], properties: list[dict], scenes: list[d
                                        "pref_n", "prefer_high_share", "p_prefer_high_differs"])
 
 
-def _selection(bws: pd.Series, noticed: pd.Series, heterogeneity: pd.Series, tunable: set[str],
+def _selection(rating: pd.Series, noticed: pd.Series, heterogeneity: pd.Series, tunable: set[str],
                config: dict) -> tuple[list[str], pd.Series]:
-    """The selected properties and every property's score (importance x H; NaN if ineligible)."""
-    importance = (bws.clip(-1, 1) + 1) / 2
+    """The selected properties and every property's score (importance x H; NaN if ineligible).
+    Importance is the mean rating rescaled from 1..points to 0..1."""
+    importance = ((rating - 1) / (int(config["rating_scale_points"]) - 1)).clip(0, 1)
     score = importance * heterogeneity.clip(lower=0).fillna(0)
-    eligible = [p for p in bws.index if p in tunable and noticed.get(p, np.nan) >= config["noticed_min_share"]
+    eligible = [p for p in rating.index if p in tunable and noticed.get(p, np.nan) >= config["noticed_min_share"]
                 and heterogeneity.get(p, np.nan) >= config.get("heterogeneity_min", 0.0)]
     score = score.where(score.index.isin(eligible))
     chosen = list(score.dropna().sort_values(ascending=False).index[:config["select_n"]])
@@ -512,7 +499,7 @@ def selection_probability(records: list[dict], individual: pd.DataFrame, prop_id
     if not n_boot or len(records) < 2:
         return pd.Series(np.nan, index=prop_ids)
     n = len(records)
-    bws = individual.reindex([r["pid"] for r in records])[prop_ids].to_numpy()
+    ratings = individual.reindex([r["pid"] for r in records])[prop_ids].to_numpy()
     by_prop = _pairs_by_property(records, prop_ids, skip_cvd_for)
     noticed_k, noticed_n = np.zeros((n, len(prop_ids))), np.zeros((n, len(prop_ids)))
     for j, prop in enumerate(prop_ids):
@@ -525,16 +512,16 @@ def selection_probability(records: list[dict], individual: pd.DataFrame, prop_id
     counts = pd.Series(0, index=prop_ids)
     for _ in range(n_boot):
         weight = np.bincount(rng.integers(0, n, n), minlength=n).astype(float)
-        shown = (~np.isnan(bws)) * weight[:, None]
-        bws_mean = pd.Series(np.nansum(np.nan_to_num(bws) * weight[:, None], axis=0) / np.maximum(shown.sum(0), 1),
-                             index=prop_ids)
+        shown = (~np.isnan(ratings)) * weight[:, None]
+        mean_rating = pd.Series(np.nan_to_num(ratings * weight[:, None]).sum(axis=0) / np.maximum(shown.sum(0), 1),
+                                index=prop_ids)
         false_alarms = (weight @ catch[:, 0]) / (weight @ catch[:, 1]) if weight @ catch[:, 1] else 0.0
         noticed = pd.Series((weight @ noticed_k) / np.maximum(weight @ noticed_n, 1) - false_alarms, index=prop_ids)
         heterogeneity = {}
         for prop, (idx, first, second) in answers.items():
             reps = weight[idx].astype(int) if len(idx) else np.zeros(0, int)
             heterogeneity[prop] = icc_two(np.repeat(first, reps), np.repeat(second, reps))
-        chosen, _ = _selection(bws_mean, noticed, pd.Series(heterogeneity), tunable, config)
+        chosen, _ = _selection(mean_rating, noticed, pd.Series(heterogeneity), tunable, config)
         counts[chosen] += 1
     return counts / n_boot
 
@@ -543,7 +530,7 @@ def select_properties(summary: pd.DataFrame, properties: list[dict], config: dic
     """Apply the pre-registered rule; add ``eligible``, ``score``, ``status`` and ``selected``."""
     kind = {p["id"]: p.get("type") for p in properties}
     tunable = {p for p, k in kind.items() if k in TUNABLE}
-    chosen, score = _selection(summary["bws_score"], summary["noticed_corrected"], summary["H"], tunable, config)
+    chosen, score = _selection(summary["rating"], summary["noticed_corrected"], summary["H"], tunable, config)
     summary = summary.copy()
     summary["type"] = pd.Series(kind)
     summary["eligible"] = summary.index.isin(score.dropna().index)
@@ -566,7 +553,7 @@ def select_properties(summary: pd.DataFrame, properties: list[dict], config: dic
             status[prop] = "eligible, below cut-off"
     summary["status"] = pd.Series(status)
     summary["selected"] = summary["status"] == "selected"
-    return summary.sort_values(["selected", "score", "bws_score"], ascending=False)
+    return summary.sort_values(["selected", "score", "rating"], ascending=False)
 
 
 def analyse(records: list[dict], properties: list[dict], config: dict,
@@ -581,8 +568,8 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         raise ValueError(f"the kept participants saw {len(versions)} different designs ({', '.join(versions)}); "
                          "list the one(s) to analyse in design_versions in the config")
     mask_ips(records)  # the addresses are not needed after the exclusions; no output holds them
-    individual = bws_individual(kept, prop_ids)
-    summary = bws_summary(individual, config["bootstrap_samples"], config["bootstrap_seed"])
+    individual = rating_individual(kept, prop_ids)
+    summary = rating_summary(individual, config["bootstrap_samples"], config["bootstrap_seed"])
     skip_cvd = ({p["id"] for p in properties if p.get("colour_dependent") and not p.get("keep_colour_vision_deficiency")}
                 if config.get("colour_properties_without_cvd") else set())
     summary = summary.join(ab_summary(kept, prop_ids, skip_cvd))
@@ -596,7 +583,7 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "pid": r["pid"], "ip": r.get("ip"), "design": r.get("design_generated_at"),
         "finished": r.get("finished"), "debug": r.get("debug"),
         "attention_wrong": (r.get("attention") or {}).get("wrong"),
-        "bws_trials": len(r.get("bws", [])), "ab_pairs": len(property_pairs(r)),
+        "ratings": len(r.get("importance", [])), "ab_pairs": len(property_pairs(r)),
         "catch_noticed": catch_noticed(r)[0], "catch_pairs": catch_noticed(r)[1],
         "prefers_no_display": prefers_no_display(r),
         "comprehension_correct": (float(np.mean([bool(c["correct"]) for c in r["comprehension"]]))

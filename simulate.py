@@ -3,7 +3,7 @@
     uv run python simulate.py --n 150
     uv run python analysis.py --data data/simulated/entries.jsonl --out _output/simulated
 
-Each property gets a true importance (drives the BWS answers and the importance rating), a
+Each property gets a true importance (drives the importance ratings, also those of the pairs), a
 probability of being noticed, and a preference structure of one of three kinds:
 
 * consensus: nearly everyone leans the same way;
@@ -14,7 +14,7 @@ A participant's answer in a scene is their own lean on the property plus noise f
 scene, cut into the graded scale (-2 .. 2 towards the high level). Some participants are
 indifferent responders who answer around "no preference" whatever they see, two properties
 share each participant's lean (a redundant pair), and catch pairs of two identical clips draw
-false alarms. The truth (noticing after false alarms, expected BWS score, heterogeneity H and
+false alarms. The truth (noticing after false alarms, expected importance rating, heterogeneity H and
 the properties the rule should select) is computed from a large virtual population, so a
 simulated study's selection can be compared with it (``true_selection``). The output has the
 shape the server stores (``{"data": [jsPsych rows]}`` per line); the truth is written to
@@ -65,6 +65,14 @@ def person_lean(rng: np.random.Generator, truth_p: dict) -> float:
     return 0.0
 
 
+RATING_BIAS = 0.7  # how much people differ in how high they rate everything (sd, scale points)
+
+
+def rate(rng: np.random.Generator, utility: float, bias: float, points: int) -> int:
+    """One importance rating, 1..points; people tend to rate above the middle."""
+    return int(np.clip(round((points + 1) / 2 + 0.5 + utility + bias + rng.normal(0, 0.7)), 1, points))
+
+
 def answer(rng: np.random.Generator, lean: float, noticed: bool, indifferent: bool) -> int:
     """Graded answer in one scene."""
     if indifferent or not noticed:
@@ -91,25 +99,16 @@ def make_truth(props: list[str], rng: np.random.Generator) -> dict:
 
 def population_truth(design: dict, truth: dict, config: dict, rng: np.random.Generator, n: int = 4000) -> None:
     """Add to the truth what a study of infinite size would find: noticing after false alarms,
-    the expected BWS score and H; and the properties the rule should select."""
+    the expected importance rating and H; and the properties the rule should select."""
     props = [p["id"] for p in design["properties"]]
     kind_of = {p["id"]: p.get("type") for p in design["properties"]}
     shared = truth["_global"]["redundant"]
-    bws_sum, bws_n = {p: 0.0 for p in props}, {p: 0 for p in props}
-    versions = design["bws"]["versions"]
-    for i in range(n):
-        utility = {p: truth[p]["importance"] + rng.normal(0, 0.7) for p in props}
-        shown = {p: [0, 0, 0] for p in props}
-        for items in versions[i % len(versions)]:
-            noisy = {p: utility[p] + rng.gumbel() for p in items}
-            for p in items:
-                shown[p][2] += 1
-            shown[max(noisy, key=noisy.get)][0] += 1
-            shown[min(noisy, key=noisy.get)][1] += 1
-        for p, (best, worst, k) in shown.items():
-            if k:
-                bws_sum[p] += (best - worst) / k
-                bws_n[p] += 1
+    points = design["importance"]["scale_points"]
+    rating_sum = {p: 0 for p in props}
+    for _ in range(n):
+        bias = rng.normal(0, RATING_BIAS)
+        for p in props:
+            rating_sum[p] += rate(rng, truth[p]["importance"] + rng.normal(0, 0.7), bias, points)
     scene_meta = {s["id"]: s for s in design["scenes"]}
     for p in props:
         # the same answer model as in simulate(): own lean, trust effect, and the effect of risky
@@ -129,13 +128,13 @@ def population_truth(design: dict, truth: dict, config: dict, rng: np.random.Gen
         from avprops.analysis import icc_two
         both = [(x, y) for x, y in zip(first, second) if x != 0 and y != 0]  # as analysis._two_answers
         truth[p]["H"] = icc_two(*(np.sign(np.array(v, float)) for v in zip(*both)))
-        truth[p]["bws_score"] = bws_sum[p] / max(bws_n[p], 1)
+        truth[p]["rating"] = rating_sum[p] / n
         # reported noticing = noticed + false alarms among the rest; minus the false-alarm rate:
         truth[p]["noticed_corrected"] = truth[p]["notice_prob"] * (1 - FALSE_ALARM)
     from avprops.analysis import _selection
     import pandas as pd
     tunable = {p for p in props if kind_of[p] in ("continuous", "ordinal")}
-    chosen, _ = _selection(pd.Series({p: truth[p]["bws_score"] for p in props}),
+    chosen, _ = _selection(pd.Series({p: truth[p]["rating"] for p in props}),
                            pd.Series({p: truth[p]["noticed_corrected"] for p in props}),
                            pd.Series({p: truth[p]["H"] for p in props}), tunable, config)
     truth["_global"]["selected"] = chosen
@@ -178,8 +177,7 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
         # the session's assignments come from the same plans the experiment uses
         plan_index = i % len(design["plans"])  # handed out in turn, as the server does
         plan = expand_plan(design["plans"][plan_index], design)
-        version = plan["bws_version"]
-        add("instructions", plan_index=plan_index, bws_version=version, ab_plan=plan["pairs"],
+        add("instructions", plan_index=plan_index, rating_plan=plan["ratings"], ab_plan=plan["pairs"],
             comprehension_plan=plan["comprehension"])
         add("consent", response={"consent": "Yes", "consent_colour_vision": "Yes"}, rt=3000)
         country = str(rng.choice(COUNTRIES))
@@ -208,9 +206,9 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
                 rt=4000, hidden=False)
         add("open_question", scene=design["baseline_scene"], response={"open": "Show why it brakes.", "hints": ["why", "path"]},
             rt=20000, hidden=False)
-        for t, items in enumerate(design["bws"]["versions"][version]):
-            noisy = {p: utility[p] + rng.gumbel() for p in items}
-            add("bws", trial=t, items=items, best=max(noisy, key=noisy.get), worst=min(noisy, key=noisy.get),
+        bias = rng.normal(0, RATING_BIAS)
+        for k, p in enumerate(plan["ratings"]):
+            add("importance", index=k, property=p, rating=rate(rng, utility[p], bias, design["importance"]["scale_points"]),
                 rt=int(rng.integers(2500, 12000)), hidden=False)
 
         indifferent = bool(rng.random() < truth["_global"]["indifferent_share"])

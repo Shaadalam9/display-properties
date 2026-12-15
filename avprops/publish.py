@@ -40,7 +40,7 @@ def anonymise(records: list[dict], seed: int | None = None,
     new_id = {records[i]["pid"]: f"P{k + 1:04d}" for k, i in enumerate(order)}
     reasons = ({} if exclusions is None else exclusions.set_index("pid")["reasons"].to_dict())
 
-    participants, bws, ab, comprehension, open_answers = [], [], [], [], []
+    participants, importance, ab, comprehension, open_answers = [], [], [], [], []
     for rec in records:
         pid = new_id[rec["pid"]]
         demo = rec.get("demographics") or {}
@@ -54,8 +54,8 @@ def anonymise(records: list[dict], seed: int | None = None,
                              **{k: demo.get(k) for k in DEMOGRAPHICS},
                              **{f"{q}_{item}": v for q, items in (rec.get("questionnaires") or {}).items()
                                 for item, v in items.items()}})
-        bws += [{"participant": pid, **{k: t.get(k) for k in ("trial", "best", "worst", "rt_ms", "hidden")},
-                 "items": ";".join(t.get("items") or [])} for t in rec.get("bws", [])]
+        importance += [{"participant": pid, **{k: t.get(k) for k in ("index", "property", "rating", "rt_ms", "hidden")}}
+                       for t in rec.get("importance", [])]
         ab += [{"participant": pid, **{k: p.get(k) for k in (
             "index", "property", "scene", "a_level", "b_level", "high_variant", "catch", "noticed", "preferred_level",
             "preference", "importance", "rt_ms", "hidden")},
@@ -67,7 +67,7 @@ def anonymise(records: list[dict], seed: int | None = None,
         open_answers += [{"participant": pid, "question": q, "text": text, "redacted": False}
                          for q, text in texts if text and text.strip()]
     sort = lambda rows: pd.DataFrame(rows).sort_values("participant", kind="stable") if rows else pd.DataFrame()  # noqa: E731
-    return {"participants": sort(participants), "bws": sort(bws), "ab": sort(ab),
+    return {"participants": sort(participants), "importance": sort(importance), "ab": sort(ab),
             "comprehension": sort(comprehension), "open_answers": sort(open_answers)}
 
 
@@ -86,10 +86,10 @@ def load_public(folder, questionnaire_ids: list[str] | None = None, kept_only: b
     folder = Path(folder)
     read = lambda name: pd.read_csv(folder / f"{name}.csv") if (folder / f"{name}.csv").exists() \
         else pd.DataFrame(columns=["participant"])  # noqa: E731
-    people, bws, ab, comprehension = read("participants"), read("bws"), read("ab"), read("comprehension")
+    people, importance, ab, comprehension = (read(n) for n in ("participants", "importance", "ab", "comprehension"))
     questionnaire_ids = sorted(questionnaire_ids or [], key=len, reverse=True)
     rows_of = {name: {pid: rows for pid, rows in table.groupby("participant")}
-               for name, table in (("bws", bws), ("ab", ab), ("comprehension", comprehension))}
+               for name, table in (("importance", importance), ("ab", ab), ("comprehension", comprehension))}
     records = []
     for person in people.to_dict("records"):
         if kept_only and bool(person.get("excluded")):
@@ -102,15 +102,14 @@ def load_public(folder, questionnaire_ids: list[str] | None = None, kept_only: b
                 questionnaires.setdefault(q, {})[column[len(q) + 1:]] = int(value)
         wrong = int(_value(person.get("attention_wrong")) or 0)
         empty = pd.DataFrame()
-        bws_rows = rows_of["bws"].get(pid, empty)
         records.append({
             "pid": pid, "debug": False, "consent": True, "finished": bool(person.get("finished")),
             "demographics": {k: _value(person.get(k)) for k in DEMOGRAPHICS},
             "questionnaires": questionnaires,
             "attention": {"wrong": wrong, "passed": True},
-            "bws": [{"trial": int(r["trial"]), "items": str(r["items"]).split(";"), "best": r["best"],
-                     "worst": r["worst"], "rt_ms": _value(r["rt_ms"]), "hidden": bool(r["hidden"])}
-                    for r in bws_rows.to_dict("records")],
+            "importance": [{"index": int(r["index"]), "property": r["property"], "rating": int(r["rating"]),
+                            "rt_ms": _value(r["rt_ms"]), "hidden": bool(r["hidden"])}
+                           for r in rows_of["importance"].get(pid, empty).to_dict("records")],
             "ab": [{key: _value(r.get(key)) for key in (
                         "index", "property", "scene", "a_level", "b_level", "high_variant", "noticed",
                         "preferred_level", "preference", "importance", "rt_ms")}

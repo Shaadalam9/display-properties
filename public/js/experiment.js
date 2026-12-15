@@ -5,17 +5,17 @@
 //
 // Timeline: preload -> full screen -> device check -> welcome and consent -> camera check ->
 // demographics -> questionnaires -> eye-tracker calibration -> comprehension clips ("what will
-// the car do next?") -> baseline video + open question with hints (Task C) -> Best-Worst Scaling
-// (Task A, MaxDiff) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
+// the car do next?") -> baseline video + open question with hints (Task C) -> importance
+// (Task A, one property per page) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
 // (Task B: each property in two scenes, catch pairs and one display vs no display pair) -> what
 // people want the display to show -> final comment -> finish page with the worker code.
-// Gaze is recorded on every video and ranking screen, from the first video to the last pair.
+// Gaze is recorded on every video and importance page, from the first video to the last pair.
 //
 // URL parameters:
 //   debug=true          log to the console, skip the device check, allow continuing
 //                       before a video ends, and mark every row debug = true
 //   save_data=false     do not send data to the server
-//   skip_to=tasks       with debug=true: start at the ranking and A/B tasks (for testing)
+//   skip_to=tasks       with debug=true: start at the importance ratings and A/B tasks (for testing)
 //   worker_code=<code>  code of the participant (PROLIFIC_PID is used when present;
 //                       otherwise a random one is made and shown on the finish page)
 //   platform=<name>     recruitment platform, stored with the data (e.g. microworkers)
@@ -230,7 +230,7 @@ function buildTimeline(design, assigned_plan) {
 
     // --- per-participant assignment: one of the plans made in Python (design.plans, see
     // avprops/design.py build_plans), picked from the participant's code, so the experiment
-    // and simulate.py share every random assignment. A plan holds the BWS version, the A/B
+    // and simulate.py share every random assignment. A plan holds the order of the importance ratings, the A/B
     // pairs in order (each tunable property in two scenes, categorical ones in one, catch
     // pairs of one clip on both sides, display vs no display; sides and palette variants
     // drawn) and the comprehension clips. It is logged in the first instructions row.
@@ -240,8 +240,7 @@ function buildTimeline(design, assigned_plan) {
         ? assigned_plan : Math.floor(Math.random() * design.plans.length);
     var plan = design.plans[plan_index];
     var variantName = function(k, v) { return k >= 0 && v >= 0 ? design.properties[k].variants[v] : null; };
-    var bws_version = plan.bws_version;
-    var bws_trials = design.bws.versions[bws_version];
+    var rating_plan = plan.ratings.map(function(k) { return design.properties[k].id; });
     var pair_plan = plan.pairs.map(function(p) {
         return { property: p[0] < 0 ? 'no_display' : design.properties[p[0]].id, scene: design.scenes[p[1]].id,
                  a_level: LEVELS[p[2]], b_level: LEVELS[p[3]], high_variant: variantName(p[0], p[4]), catch: !!p[5] };
@@ -306,7 +305,7 @@ function buildTimeline(design, assigned_plan) {
         type: jsPsychInstructions,
         pages: [STUDY_TEXT.welcome, STUDY_TEXT.consent],
         show_clickable_nav: true,
-        data: { task: 'instructions', plan_index: plan_index, bws_version: bws_version, ab_plan: pair_plan,
+        data: { task: 'instructions', plan_index: plan_index, rating_plan: rating_plan, ab_plan: pair_plan,
                 comprehension_plan: comprehension_plan.map(function(c) {
                     return { scene: c.scene, property: c.property, level: c.level, high_variant: c.high_variant };
                 }),
@@ -430,7 +429,7 @@ function buildTimeline(design, assigned_plan) {
     timeline.push(save_data_block);
 
     // --- eye tracking: calibrated before the first video, then gaze is recorded on every video and
-    // ranking screen up to the last A/B pair (the supervisor's request, 2026-12-11: from the start)
+    // importance page up to the last A/B pair (the supervisor's request, 2026-12-11: from the start)
     var note = function(page) { return { type: jsPsychInstructions, pages: [page], show_clickable_nav: true }; };
     var validation = function(phase) {
         return {
@@ -556,28 +555,36 @@ function buildTimeline(design, assigned_plan) {
     var tasks_start = timeline.length;
 
     // --- Task A and Task B trials, with the attention checks between them
-    var bws_blocks = bws_trials.map(function(items, t) {
-        var alternatives = items.map(function(id) {
-            var p = props[id];
-            // a short looping example of the property (render_stimuli.py --previews): low on the
-            // left, high on the right (the palettes: all four)
-            var preview = p.preview ? '<video class="preview" id="preview-' + items.indexOf(id) + '" src="' +
-                design.stimulus_url + p.preview + '" autoplay muted loop playsinline></video>' : '';
-            return '<div class="alt">' + preview + '<div><strong>' + p.name + '</strong><br>' + p.description +
-                '<br><span class="levels">' + p.low + ' &hellip; ' + p.high + '</span></div></div>';
-        });
+    // Task A: one property per page (the supervisor's request, 2026-12-15), rated for importance
+    var rating_blocks = rating_plan.map(function(id, k) {
+        var p = props[id];
+        // a short looping example of the property (render_stimuli.py --previews): low on the
+        // left, high on the right (the palettes: all four)
+        var example = !p.preview ? '<p>' + p.low + ' &hellip; ' + p.high + '</p>' :
+            '<video class="preview' + (p.variants ? ' four' : '') + '" id="preview" src="' + design.stimulus_url + p.preview +
+            '" autoplay muted loop playsinline></video>' +
+            (p.variants ? '<p class="levels">The same moment in four versions</p>'
+                : '<div class="preview-levels"><span>' + p.low + '</span><span>' + p.high + '</span></div>') +
+            '<div class="replay-row" id="replay-row"></div>';
         return {
-            type: jsPsychMaxdiff,
-            preamble: '<h2>Which matters most? (' + (t + 1) + ' of ' + bws_trials.length + ')</h2>' +
-                '<p>For understanding what the car is doing and why.</p>',
-            alternatives: alternatives,
-            labels: ['Most important', 'Least important'],
-            required: true,
-            data: { task: 'bws', trial: t, items: items },
-            extensions: gaze(items.map(function(_, k) { return '#preview-' + k; })),
+            type: jsPsychSurveyHtmlForm,
+            html: '<div class="rate-property"><h2>How important is this? (' + (k + 1) + ' of ' + rating_plan.length + ')</h2>' +
+                '<p class="trial-description"><strong>' + p.name + '.</strong> ' + p.description + '</p>' + example +
+                '<div class="questions"><p class="q">You sit in this car as a passenger. How important is this part of ' +
+                'the display for you to understand what the car is doing and why?</p>' +
+                scaleHtml('rating', design.importance.scale_points, 'Not important at all', 'Extremely important') +
+                '</div></div>',
+            button_label: 'Continue',
+            data: { task: 'importance', index: k, property: id },
+            extensions: gaze(p.preview ? ['#preview'] : []),
+            on_load: function() {
+                replay_count = 0;
+                var video = document.querySelector('#preview');
+                if (video) document.querySelector('#replay-row').appendChild(replayButton('Replay video', [video]));
+            },
             on_finish: function(data) {
-                data.best = items[alternatives.indexOf(data.response.left)];
-                data.worst = items[alternatives.indexOf(data.response.right)];
+                data.rating = Number(data.response.rating);
+                data.replays = replay_count;
                 markHidden(data);
             }
         };
@@ -698,7 +705,7 @@ function buildTimeline(design, assigned_plan) {
     // attention checks go before randomly chosen trials of either part
     var attention_wrong = 0;
     var questions = jsPsych.randomization.shuffle(ATTENTION_QUESTIONS);
-    var n_trials = bws_blocks.length + ab_blocks.length;
+    var n_trials = rating_blocks.length + ab_blocks.length;
     // spread out: the trials are cut into as many equal parts as there are checks, and each check
     // goes before a random trial of its part (never before the very first trial)
     var n_checks = Math.min(questions.length, n_trials);
@@ -731,8 +738,8 @@ function buildTimeline(design, assigned_plan) {
         timeline.push(save_data_block);
     };
 
-    timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.bwsIntro], show_clickable_nav: true });
-    bws_blocks.forEach(function(block, k) { pushTrial(block, k); });
+    timeline.push({ type: jsPsychInstructions, pages: [STUDY_TEXT.importanceIntro], show_clickable_nav: true });
+    rating_blocks.forEach(function(block, k) { pushTrial(block, k); });
     // a check of the eye tracker before the pairs (calibrated again if it drifted), and one halfway
     if (eye_tracking) {
         timeline.push(note(STUDY_TEXT.validationIntro), validation('before_pairs'), recalibration('recalibration_pairs'), resume);
@@ -743,7 +750,7 @@ function buildTimeline(design, assigned_plan) {
         if (eye_tracking && k === half && k > 0) {   // how far the calibration drifted halfway through
             timeline.push(note(STUDY_TEXT.validationIntro), validation('midway'), resume);
         }
-        pushTrial(block, bws_blocks.length + k);
+        pushTrial(block, rating_blocks.length + k);
     });
     if (eye_tracking) {   // the camera is switched off as soon as the last video is done
         timeline.push({ type: jsPsychCallFunction, func: function() { try { webgazer.end(); } catch (e) { /* already off */ } } });
@@ -783,7 +790,7 @@ function buildTimeline(design, assigned_plan) {
     timeline.push({ type: jsPsychFullscreen, fullscreen_mode: false });
 
     if (debug) {
-        console.log('BWS version', bws_version, 'A/B plan', pair_plan, 'comprehension', comprehension_plan,
+        console.log('rating order', rating_plan, 'A/B plan', pair_plan, 'comprehension', comprehension_plan,
                     'attention before trials', slots);
     }
     if (debug && getUrlParameter('skip_to') === 'tasks') {

@@ -12,7 +12,7 @@ Writes to the output folder:
     participants.csv   every participant: finished, attention, questionnaire scores, false
                        alarms in the catch pairs, display vs no display, comprehension,
                        excluded and why
-    summary.csv        one row per property: BWS score + CI, noticing, preference, H, score,
+    summary.csv        one row per property: mean importance rating + CI, noticing, preference, H, score,
                        status and probability of being selected
     subgroups.csv      noticing and preference per property by scene criticality, own vs
                        other country, and colour vision (colour-dependent properties)
@@ -48,8 +48,8 @@ def write_report(result: dict, config: dict, path: Path) -> None:
     if selected.empty:
         lines.append("No property passed every rule.")
     for prop, row in selected.iterrows():
-        lines.append(f"- **{row['name']}** (`{prop}`): BWS {row['bws_score']:+.2f} "
-                     f"[{row['bws_ci_low']:+.2f}, {row['bws_ci_high']:+.2f}], "
+        lines.append(f"- **{row['name']}** (`{prop}`): importance {row['rating']:.2f} "
+                     f"[{row['rating_ci_low']:.2f}, {row['rating_ci_high']:.2f}] of {config['rating_scale_points']}, "
                      f"noticed {row['noticed_corrected']:.0%} (corrected), H {row['H']:.2f}, "
                      f"selected in {row['p_selected']:.0%} of bootstrap samples")
 
@@ -60,10 +60,10 @@ def write_report(result: dict, config: dict, path: Path) -> None:
         return "n/a" if pd.isna(v) else format(v, fmt)
 
     lines += ["", "## All properties", "",
-              "| Property | Type | BWS score | Noticed (corrected) | H | Score | P(selected) | Status |",
+              "| Property | Type | Importance | Noticed (corrected) | H | Score | P(selected) | Status |",
               "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for prop, row in summary.iterrows():
-        lines.append(f"| {row['name']} | {row['type']} | {row['bws_score']:+.2f} | {pct(row['noticed_corrected'])} | "
+        lines.append(f"| {row['name']} | {row['type']} | {row['rating']:.2f} | {pct(row['noticed_corrected'])} | "
                      f"{num(row['H'], '.2f')} | {num(row['score'], '.2f')} | {pct(row['p_selected'])} | "
                      f"{row['status']} |")
     lines += ["", "## False alarms and wanting a display", "",
@@ -126,7 +126,7 @@ def write_report(result: dict, config: dict, path: Path) -> None:
                          f"{num(row.p_noticed_differs, '.3f')} | {high} | {num(row.p_prefer_high_differs, '.3f')} |")
     lines.append("")
     lines += [f"Rule (from the config): continuous or ordinal; noticed by at least {config['noticed_min_share']:.0%} "
-              f"after subtracting the false-alarm rate; then the top {config['select_n']} by importance (BWS score "
+              f"after subtracting the false-alarm rate; then the top {config['select_n']} by importance (mean rating "
               "on 0..1) x heterogeneity H. P(selected) is the share of "
               f"{config.get('selection_bootstrap', 0)} bootstrap samples of participants in which the property is "
               "selected.", ""]
@@ -178,7 +178,7 @@ def write_outputs(result: dict, config: dict, out) -> None:
     print(f"{result['n_kept']} of {result['n_records']} participants kept; "
           f"false alarms {result['false_alarm_rate']:.0%}, "
           f"prefer no display {result['prefers_no_display']:.0%}")
-    print(result["summary"][["name", "bws_score", "noticed_corrected", "H", "score", "p_selected", "status"]]
+    print(result["summary"][["name", "rating", "noticed_corrected", "H", "score", "p_selected", "status"]]
           .to_string(float_format=lambda v: f"{v:.2f}"))
     print(f"\nWrote {out}")
 

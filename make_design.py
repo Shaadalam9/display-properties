@@ -50,14 +50,12 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(design_json(design), encoding="utf-8")
 
-    n_trials = len(design["bws"]["versions"][0])
     print(f"Wrote {out.relative_to(PROJECT_ROOT)}")
     if design.get("campaigns"):
         print(f"  campaigns (link parameter campaign=<id>): "
               + ", ".join(f"{k} = {v}" for k, v in design["campaigns"].items()))
     print(f"  {len(properties)} properties, {len(design['scenes'])} scenes")
-    print(f"  BWS: {len(design['bws']['versions'])} versions x {n_trials} trials "
-          f"of {design['bws']['items_per_trial']} properties")
+    print(f"  Importance: {len(properties)} ratings, one property per page")
     ab = design["ab"]
     print(f"  A/B pairs per participant: {ab['tunable_per_participant']} tunable properties x "
           f"{ab['scenes_per_property']} scenes + {ab['categorical_per_participant']} categorical + "
@@ -65,7 +63,7 @@ def main() -> None:
     print(f"  Comprehension questions: {len(design['comprehension'])} "
           f"({', '.join(c['scene'] for c in design['comprehension'])})")
     print(f"  Questionnaires: {', '.join(q['id'] for q in design['questionnaires']) or 'none'}")
-    print(f"  Ranking previews: {sum('preview' in p for p in design['properties'])} of {len(design['properties'])}")
+    print(f"  Property previews: {sum('preview' in p for p in design['properties'])} of {len(design['properties'])}")
     print("  " + ("Scenes per property from study/stimulus_check.json" if checked
                   else "No stimulus check yet: every scene allowed for every property"))
     for prop, allowed in design["ab"]["scenes"].items():

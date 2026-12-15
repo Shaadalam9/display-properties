@@ -1,5 +1,5 @@
 {
- "_comment": "Driving situations used as stimuli. clip: source dashcam video (not in git). start_s/duration_s: the part of it used. event_s: when the car reacts, in source-clip seconds; the display is shown around it. why/how/manoeuvre: the explanation texts. geometry: overlay geometry for the clip, from the perception pipeline (data/geometry_pipeline/, which also holds the camera calibration it found); empty = data/geometry/<id>_geometry.jsonl.gz, written by extract_geometry.py. camera: flat-ground constants at 1280x720, given only where the pipeline's auto-calibration found none; they then win over the geometry's (check them with render_stimuli.py --calibrate). comprehension: the clip stops at stop_s (source-clip seconds) and the participant answers what the car does next; correct must match what the footage shows after stop_s. verified: whether a person checked the answer against the footage. country: ISO 3166 code of where the clip was filmed (compared with participants' country of residence). criticality: low or high, how risky the situation is; the analysis compares preferences between the two. source: the dataset video and its start in it. event_checked: whether a person checked event_s against the footage (propose_events.py proposes it). texts_verified: whether a person checked the why/how/manoeuvre texts against the footage (the how part is a guess from still frames until then).",
+ "_comment": "Driving situations used as stimuli. clip: source dashcam video (not in git). start_s/duration_s: the part of it used. event_s: when the car reacts, in source-clip seconds; the display is shown around it. why/how/manoeuvre: the explanation texts. geometry: overlay geometry for the clip, from the perception pipeline (data/geometry_repaired/, which also holds the camera calibration it found); empty = data/geometry/<id>_geometry.jsonl.gz, written by extract_geometry.py. camera: flat-ground constants at 1280x720, given only where the pipeline's auto-calibration found none; they then win over the geometry's (check them with render_stimuli.py --calibrate). comprehension: the clip stops at stop_s (source-clip seconds) and the participant answers what the car does next; correct must match what the footage shows after stop_s. verified: whether a person checked the answer against the footage. country: ISO 3166 code of where the clip was filmed (compared with participants' country of residence). criticality: low or high, how risky the situation is; the analysis compares preferences between the two. source: the dataset video and its start in it. event_checked: whether a person checked event_s against the footage (propose_events.py proposes it). texts_verified: whether a person checked the why/how/manoeuvre texts against the footage (the how part is a guess from still frames until then).",
  "scenes": [
   {
    "id": "pedestrian_crossing",
@@ -15,7 +15,7 @@
    "how": "Waiting",
    "manoeuvre": "Waiting at crossing",
    "speed_kmh": 0,
-   "geometry": "data/geometry_pipeline/TuCsyBF3nHU_4630_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/TuCsyBF3nHU_4630_30s_0_geometry.jsonl.gz",
    "comprehension": {
     "stop_s": 8.0,
     "question": "What will the car do next?",
@@ -43,7 +43,7 @@
    "why": "Slow traffic ahead",
    "how": "Slowing down",
    "manoeuvre": "Keeping lane",
-   "geometry": "data/geometry_pipeline/Esyp2P0uJu4_276_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/Esyp2P0uJu4_276_30s_0_geometry.jsonl.gz",
    "comprehension": {
     "stop_s": 17.0,
     "question": "What will the car do next?",
@@ -71,7 +71,7 @@
    "why": "Slow traffic ahead",
    "how": "Driving slowly",
    "manoeuvre": "Keeping lane",
-   "geometry": "data/geometry_pipeline/Esyp2P0uJu4_276_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/Esyp2P0uJu4_276_30s_0_geometry.jsonl.gz",
    "comprehension": {
     "stop_s": 6.0,
     "question": "What will the car do next?",
@@ -123,7 +123,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/m9M4MYI_tAY_978_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/m9M4MYI_tAY_978_30s_0_geometry.jsonl.gz",
    "country": "NL",
    "criticality": "low",
    "source": {
@@ -147,7 +147,7 @@
    "how": "Keeping distance",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/m9M4MYI_tAY_2543_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/m9M4MYI_tAY_2543_30s_0_geometry.jsonl.gz",
    "country": "NL",
    "criticality": "high",
    "source": {
@@ -171,7 +171,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/G7wQRZ3nopk_2414_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/G7wQRZ3nopk_2414_30s_0_geometry.jsonl.gz",
    "country": "ES",
    "criticality": "low",
    "source": {
@@ -195,7 +195,7 @@
    "how": "Waiting",
    "manoeuvre": "Waiting at crossing",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/G7wQRZ3nopk_2655_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/G7wQRZ3nopk_2655_30s_0_geometry.jsonl.gz",
    "country": "ES",
    "criticality": "high",
    "source": {
@@ -225,7 +225,7 @@
     "focal_px": 1000.0,
     "cam_height_m": 1.3
    },
-   "geometry": "data/geometry_pipeline/XzwI2rGmf04_712_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/XzwI2rGmf04_712_30s_0_geometry.jsonl.gz",
    "country": "US",
    "criticality": "low",
    "source": {
@@ -249,7 +249,7 @@
    "how": "Waiting",
    "manoeuvre": "Waiting at red light",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/XzwI2rGmf04_3555_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/XzwI2rGmf04_3555_30s_0_geometry.jsonl.gz",
    "country": "US",
    "criticality": "high",
    "source": {
@@ -273,7 +273,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/MpA3FHZ3yZc_2370_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/MpA3FHZ3yZc_2370_30s_0_geometry.jsonl.gz",
    "country": "MX",
    "criticality": "low",
    "source": {
@@ -297,7 +297,9 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/jwZV8i60Sbs_850_30s_0_geometry.jsonl.gz",
+   "not_people": [663],
+   "graphic_box": [1000, 430, 1280, 720],
+   "geometry": "data/geometry_repaired/jwZV8i60Sbs_850_30s_0_geometry.jsonl.gz",
    "country": "IN",
    "criticality": "low",
    "source": {
@@ -321,7 +323,8 @@
    "how": "Driving slowly",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/jwZV8i60Sbs_90_30s_0_geometry.jsonl.gz",
+   "graphic_box": [1000, 430, 1280, 720],
+   "geometry": "data/geometry_repaired/jwZV8i60Sbs_90_30s_0_geometry.jsonl.gz",
    "country": "IN",
    "criticality": "high",
    "source": {
@@ -345,7 +348,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/AKaJkDqrOjU_364_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/AKaJkDqrOjU_364_30s_0_geometry.jsonl.gz",
    "country": "VN",
    "criticality": "low",
    "source": {
@@ -369,7 +372,7 @@
    "how": "Driving slowly",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/AKaJkDqrOjU_493_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/AKaJkDqrOjU_493_30s_0_geometry.jsonl.gz",
    "country": "VN",
    "criticality": "high",
    "source": {
@@ -393,7 +396,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/TJjqYeYyIoE_632_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/TJjqYeYyIoE_632_30s_0_geometry.jsonl.gz",
    "country": "JP",
    "criticality": "low",
    "source": {
@@ -417,7 +420,7 @@
    "how": "Driving slowly",
    "manoeuvre": "Keeping lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/TJjqYeYyIoE_1452_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/TJjqYeYyIoE_1452_30s_0_geometry.jsonl.gz",
    "country": "JP",
    "criticality": "high",
    "source": {
@@ -441,7 +444,7 @@
    "how": "Changing lane",
    "manoeuvre": "Changing lane",
    "texts_verified": true,
-   "geometry": "data/geometry_pipeline/wMu6Va5PhGY_242_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/wMu6Va5PhGY_242_30s_0_geometry.jsonl.gz",
    "country": "AU",
    "criticality": "low",
    "source": {
@@ -471,7 +474,7 @@
     "focal_px": 1000.0,
     "cam_height_m": 1.3
    },
-   "geometry": "data/geometry_pipeline/wMu6Va5PhGY_1902_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/wMu6Va5PhGY_1902_30s_0_geometry.jsonl.gz",
    "country": "AU",
    "criticality": "high",
    "source": {
@@ -495,7 +498,7 @@
    "how": "Keeping lane",
    "manoeuvre": "Keeping lane",
    "texts_verified": false,
-   "geometry": "data/geometry_pipeline/aNnhVomWrRg_444_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/aNnhVomWrRg_444_30s_0_geometry.jsonl.gz",
    "country": "RW",
    "criticality": "low",
    "source": {
@@ -519,7 +522,7 @@
    "how": "Waiting",
    "manoeuvre": "Waiting at roundabout",
    "texts_verified": false,
-   "geometry": "data/geometry_pipeline/aNnhVomWrRg_624_30s_0_geometry.jsonl.gz",
+   "geometry": "data/geometry_repaired/aNnhVomWrRg_624_30s_0_geometry.jsonl.gz",
    "country": "RW",
    "criticality": "high",
    "source": {

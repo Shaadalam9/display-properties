@@ -1,75 +1,23 @@
-"""Best-Worst Scaling (MaxDiff) design generation.
+"""The study design: participant plans (counterbalanced) and the design document.
 
-Each participant gets one design version: a list of trials, each showing
-``items_per_trial`` properties. Within a version every property appears
-``appearances_per_item`` times (one more for a few properties when the numbers do
-not divide evenly), no property appears twice in a trial, and pairs of properties
-are spread as evenly as possible across trials. Versions differ, so pair and
-position effects average out across participants.
+Each participant rates every property once, one per page, in an order from a Latin square:
+over every run of as many plans as there are properties, each property is at each position once.
 """
 
 from __future__ import annotations
 
 import re
 
-import itertools
-import math
 from datetime import datetime, timezone
 from typing import Any
 
 import numpy as np
 
 
-def _score(blocks: list[list[int]], n_items: int) -> float:
-    """Lower is better: imbalance of item counts, then of pair co-occurrence."""
-    counts = np.zeros(n_items)
-    pairs = np.zeros((n_items, n_items))
-    for block in blocks:
-        for i in block:
-            counts[i] += 1
-        for i, j in itertools.combinations(block, 2):
-            pairs[i, j] += 1
-            pairs[j, i] += 1
-    upper = pairs[np.triu_indices(n_items, 1)]
-    return 1000.0 * float(counts.max() - counts.min()) + float(upper.var())
-
-
-def bws_version(n_items: int, items_per_trial: int, appearances_per_item: int,
-                rng: np.random.Generator, attempts: int = 60) -> list[list[int]]:
-    """Return one balanced BWS design as a list of trials of item indices."""
-    if not 2 <= items_per_trial <= n_items:
-        raise ValueError(f"items_per_trial must be between 2 and {n_items}")
-    if appearances_per_item < 1:
-        raise ValueError("appearances_per_item must be at least 1")
-    n_trials = math.ceil(n_items * appearances_per_item / items_per_trial)
-
-    best, best_score = None, math.inf
-    for _ in range(attempts):
-        counts = np.zeros(n_items)
-        pairs = np.zeros((n_items, n_items))
-        blocks = []
-        for _ in range(n_trials):
-            block: list[int] = []
-            for _ in range(items_per_trial):
-                candidates = [i for i in range(n_items) if i not in block]
-                # Least-shown items first, then the item that has met the block's
-                # members least often; random noise breaks ties.
-                cost = [counts[i] * 100 + sum(pairs[i, j] for j in block) + rng.random()
-                        for i in candidates]
-                block.append(candidates[int(np.argmin(cost))])
-            for i in block:
-                counts[i] += 1
-            for i, j in itertools.combinations(block, 2):
-                pairs[i, j] += 1
-                pairs[j, i] += 1
-            blocks.append(block)
-        score = _score(blocks, n_items)
-        if score < best_score:
-            best, best_score = blocks, score
-
-    assert best is not None
-    order = rng.permutation(len(best))
-    return [list(rng.permutation(best[t]).tolist()) for t in order]
+def rating_orders(n_items: int, rng: np.random.Generator) -> list[list[int]]:
+    """A random Latin square: n_items orders of the items, each item once at each position."""
+    rows, columns, items = (rng.permutation(n_items) for _ in range(3))
+    return [[int(items[(r + c) % n_items]) for c in columns] for r in rows]
 
 
 def ab_scenes(properties: list[dict[str, Any]], scenes: list[dict[str, Any]],
@@ -151,9 +99,10 @@ def build_plans(config: dict[str, Any], design: dict[str, Any], rng: np.random.G
     plans out in turn (plan 0, 1, 2, ...), so every consecutive run of participants is balanced;
     the plan is logged with their data.
 
-    A plan is ``{"bws_version": v, "pairs": [...], "comprehension": [...]}``, compact because
+    A plan is ``{"ratings": [...], "pairs": [...], "comprehension": [...]}``, compact because
     every participant downloads all of them:
 
+    * ratings = the property indices in the order their importance is rated, one per page;
     * pair = [property index, scene index, A level, B level, variant index, catch], with the
       indices into design["properties"] and design["scenes"], levels as indices into LEVELS,
       variant -1 when the property has none, catch 0/1; property index -1 is the display vs
@@ -163,8 +112,8 @@ def build_plans(config: dict[str, Any], design: dict[str, Any], rng: np.random.G
 
     Balanced across plans, as a counterbalanced design is (not left to independent draws):
 
-    * the BWS versions in blocks: every run of as many plans as there are versions uses each
-      version once, in random order;
+    * the rating orders in blocks: in every run of as many plans as there are properties, each
+      property is rated at each position once (a random Latin square per run);
     * which properties a participant compares, the scenes each is compared in, the palette
       variant, the catch pairs' property, scene and level, the no-display pair's scene and the
       comprehension clips' property and level: each time the least used so far, ties at random;
@@ -183,7 +132,6 @@ def build_plans(config: dict[str, Any], design: dict[str, Any], rng: np.random.G
     ab = design["ab"]
     tunable = [p["id"] for p in props if p.get("type") != "categorical"]
     categorical = [p["id"] for p in props if p.get("type") == "categorical"]
-    n_versions = len(design["bws"]["versions"])
     used: dict[Any, int] = {}
 
     def least_used(options: list, key, k: int = 1) -> list:
@@ -208,11 +156,11 @@ def build_plans(config: dict[str, Any], design: dict[str, Any], rng: np.random.G
             return False
         return level < 2 or not any(a[1] == b[1] for a, b in zip(order, order[1:]))
 
-    version_queue: list[int] = []
+    order_queue: list[list[int]] = []
     plans = []
     for _ in range(int(config.get("participant_plans", 500))):
-        if not version_queue:
-            version_queue = rng.permutation(n_versions).tolist()
+        if not order_queue:
+            order_queue = rating_orders(len(props), rng)
         pairs = []
         compared = [(p, ab["scenes_per_property"]) for p in least_used(tunable, "tunable", ab["tunable_per_participant"])] + \
                    [(p, 1) for p in least_used(categorical, "categorical", ab["categorical_per_participant"])]
@@ -266,7 +214,7 @@ def build_plans(config: dict[str, Any], design: dict[str, Any], rng: np.random.G
             prop = least_used(c["properties"], ("comprehension", c["scene"]))[0]
             level = least_used([0, 1], ("comprehension_level", c["scene"]))[0]
             comprehension.append([index[prop], level, variant(prop, "comprehension_variant")])
-        plans.append({"bws_version": int(version_queue.pop(0)), "pairs": order, "comprehension": comprehension})
+        plans.append({"ratings": order_queue.pop(0), "pairs": order, "comprehension": comprehension})
     return plans
 
 
@@ -287,7 +235,7 @@ def expand_plan(plan: dict[str, Any], design: dict[str, Any]) -> dict[str, Any]:
     comprehension = [{"scene": spec["scene"], "property": props[k]["id"], "level": LEVELS[lv],
                       "high_variant": variant_name(k, v)}
                      for spec, (k, lv, v) in zip(design["comprehension"], plan["comprehension"])]
-    return {"bws_version": plan["bws_version"], "pairs": pairs, "comprehension": comprehension}
+    return {"ratings": [props[k]["id"] for k in plan["ratings"]], "pairs": pairs, "comprehension": comprehension}
 
 
 def campaign_regions(config: dict[str, Any], clip_countries: list[str],
@@ -327,14 +275,6 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
     if config["baseline_scene"] not in scene_ids:
         raise ValueError(f"baseline_scene {config['baseline_scene']!r} is not in the scenes file")
 
-    k = min(config["bws_items_per_trial"], len(properties))
-    rng = np.random.default_rng(config["bws_design_seed"])
-    ids = [p["id"] for p in properties]
-    versions = []
-    for _ in range(config["bws_design_versions"]):
-        blocks = bws_version(len(ids), k, config["bws_appearances_per_item"], rng)
-        versions.append([[ids[i] for i in block] for block in blocks])
-
     allowed = limit_scenes(ab_scenes(properties, scenes, checked), scenes, checked,
                            config.get("ab_max_scenes_per_property", 0))
     few = [p for p, s in allowed.items() if len(s) < int(config["ab_scenes_per_property"])]
@@ -353,7 +293,7 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
         "scenes": [{"id": s["id"], "name": s["name"], "country": s.get("country", ""),
                     "criticality": s.get("criticality", "")} for s in scenes],
         "baseline_scene": config["baseline_scene"],
-        "bws": {"items_per_trial": k, "versions": versions},
+        "importance": {"scale_points": int(config["rating_scale_points"])},
         "ab": {
             # each participant compares some tunable properties, each in scenes_per_property
             # different scenes (the agreement between a participant's answers gives the
@@ -388,5 +328,5 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
         # participants get plans 0, 1, 2, ... and each region is counterbalanced on its own
         "campaigns": campaign_regions(config, [s.get("country", "") for s in scenes], regions),
     }
-    design["plans"] = build_plans(config, design, np.random.default_rng(config["bws_design_seed"] + 1))
+    design["plans"] = build_plans(config, design, np.random.default_rng(config["design_seed"]))
     return design

@@ -2,7 +2,7 @@
 
     uv run python export_public.py --data data/heroku_0.json --out _output/public
 
-Writes participants.csv, bws.csv, ab.csv, comprehension.csv and open_answers.csv (see
+Writes participants.csv, importance.csv, ab.csv, comprehension.csv and open_answers.csv (see
 avprops/publish.py for what is removed). Before publishing, read open_answers.csv, remove
 anything that could identify a person and set ``redacted`` to true on every row.
 """

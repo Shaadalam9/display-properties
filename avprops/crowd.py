@@ -118,7 +118,7 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             "open_question": None,
             "questionnaires": {},
             "comprehension": [],
-            "bws": [],
+            "importance": [],
             "ab": [],
             "eye_tracking": {"camera_ok": None, "validations": []},
             "wanted_info": {},
@@ -129,11 +129,10 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
         for t in trials:
             task = t.get("task")
             response = t.get("response") or {}
-            if task == "instructions" and "bws_version" in t:
-                record["bws_version"] = t["bws_version"]
+            if task == "instructions" and "rating_plan" in t:
                 record["plan_index"] = t.get("plan_index")
                 # the session's assignments as logged when it started, to check against what it did
-                record["logged_plan"] = {"ab": t.get("ab_plan") or [], "comprehension": t.get("comprehension_plan") or []}
+                record["logged_plan"] = {"ratings": t.get("rating_plan") or [], "ab": t.get("ab_plan") or [], "comprehension": t.get("comprehension_plan") or []}
             elif task == "consent":
                 record["consent"] = response.get("consent") == "Yes"
                 # separate consent for the colour vision question (health data); without it the
@@ -149,9 +148,10 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
             elif task == "wanted_info":
                 # per kind of information: no / maybe / yes / always
                 record["wanted_info"] = dict(response)
-            elif task == "bws":
-                record["bws"].append({"trial": t["trial"], "items": t["items"], "best": t["best"],
-                                      "worst": t["worst"], "rt_ms": _rt(t), "hidden": bool(t.get("hidden"))})
+            elif task == "importance":
+                record["importance"].append({"index": t["index"], "property": t["property"], "rating": t["rating"],
+                                             "rt_ms": _rt(t), "hidden": bool(t.get("hidden")),
+                                             "replays": t.get("replays")})
             elif task == "ab":
                 record["ab"].append({key: t.get(key) for key in (
                     "index", "property", "scene", "a_level", "b_level", "noticed", "preferred_option",
@@ -200,10 +200,10 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
     return records
 
 
-def plan_mismatches(record: dict[str, Any], design: dict[str, Any] | None = None) -> list[str]:
+def plan_mismatches(record: dict[str, Any]) -> list[str]:
     """Where a session's record differs from the plan it logged when it started (empty when it
-    matches field for field): its A/B pairs in order, its comprehension clips and, with the design,
-    its BWS trials. A front end and an analysis that drifted apart show up here."""
+    matches field for field): its importance ratings and its A/B pairs in order, and its
+    comprehension clips. A front end and an analysis that drifted apart show up here."""
     logged = record.get("logged_plan") or {}
     problems = []
     pairs = sorted(record.get("ab", []), key=lambda p: p.get("index", 0))
@@ -220,9 +220,7 @@ def plan_mismatches(record: dict[str, Any], design: dict[str, Any] | None = None
         for key in ("scene", "property", "level", "high_variant"):
             if done.get(key) != planned.get(key):
                 problems.append(f"comprehension {k}: {key} {done.get(key)!r}, plan {planned.get(key)!r}")
-    if design is not None and record.get("bws_version") is not None:
-        expected = design["bws"]["versions"][record["bws_version"]]
-        shown = [t["items"] for t in sorted(record.get("bws", []), key=lambda t: t["trial"])]
-        if shown != expected[:len(shown)] or len(shown) != len(expected):
-            problems.append("BWS trials differ from the logged version")
+    rated = [t["property"] for t in sorted(record.get("importance", []), key=lambda t: t["index"])]
+    if rated != logged.get("ratings", []):
+        problems.append("importance ratings differ from the plan")
     return problems

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploy the study to Heroku, as in bazilinskyy/ehmi-vehicles, but with the video clips:
-# the committed code (HEAD) plus only the clips the design needs and the ranking previews,
+# the committed code (HEAD) plus only the clips the design needs and the property examples,
 # pushed straight to the Heroku app's own git. The clips never go to GitHub (third-party
 # footage); Heroku serves them from public/stimuli/.
 #

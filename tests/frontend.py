@@ -37,9 +37,9 @@ STEP = r"""() => {
   if (wg) { wg.disabled = false; wg.click(); return 'camera'; }
   if (q('#calibration-point')) { q('#calibration-point').click(); return 'calibrate'; }
   if (q('#webgazer-validate-container') || q('#validation-point')) return 'waiting';
-  if (q('[id^="jspsych-maxdiff"]')) {
-    const r = all('#jspsych-content input[type=radio]'); r[0].click(); r[r.length - 1].click();
-    click('#jspsych-maxdiff-next'); return 'bws';
+  if (q('.rate-property')) {
+    all('#jspsych-content input[name="rating"]')[4].click();
+    click('#jspsych-survey-html-form-next'); return 'rating';
   }
   if (q('.open-hints')) {
     q('.open-hints input').click();

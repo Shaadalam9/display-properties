@@ -19,7 +19,6 @@
     "@jspsych/plugin-call-function": "2.1.0",
     "@jspsych/plugin-fullscreen": "2.1.0",
     "@jspsych/plugin-instructions": "2.1.0",
-    "@jspsych/plugin-maxdiff": "2.1.0",
     "@jspsych/plugin-preload": "2.1.0",
     "@jspsych/plugin-survey-html-form": "2.1.0",
     "@jspsych/plugin-survey-likert": "2.2.0",

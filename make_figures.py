@@ -4,10 +4,10 @@
 
 Writes:
     display.gif      the default display in one scene
-    preview.gif      a ranking-screen preview: one property at its two levels
+    preview.gif      a importance-page example: one property at its two levels
     scenes.jpg       a frame of every scene, during its event
     properties/<id>.gif  every property at its two levels side by side, labelled (from its
-                     ranking preview)
+                     property example)
 
 The frames are small and low quality on purpose: they illustrate the stimuli, they are not
 the stimuli (the footage is third-party dashcam video, see the README).
@@ -76,7 +76,7 @@ def gif(src: Path, dst: Path, start: float, duration: float, width: int, fps: in
 
 
 def property_gif(prop: dict, dst: Path, width: int = 480, fps: int = 6, seconds: float = 3.5) -> None:
-    """The property's ranking preview (low | high, or the four palettes 2 x 2) as a GIF, with
+    """The property's property example (low | high, or the four palettes 2 x 2) as a GIF, with
     the level named under each tile."""
     src = STIMULI / "previews" / f"{prop['id']}.mp4"
     if prop.get("variants"):
@@ -124,7 +124,7 @@ def main() -> None:
     scenes = {s["id"]: s for s in load_scenes(load_config())}  # with event times and sources
     rendered = [scenes[s["id"]] for s in design["scenes"] if (STIMULI / s["id"] / "baseline.mp4").exists()]
 
-    # an animated example of the display, and of a ranking-screen preview
+    # an animated example of the display, and of an importance-page example
     show = scenes["valencia_risky"]
     gif(STIMULI / show["id"] / "baseline.mp4", OUT / "display.gif", event_time(show, -0.5), 4.0, 640)
     print(OUT / "display.gif")

@@ -20,12 +20,11 @@ body {
 #jspsych-video-button-response-stimulus { max-width: 100%; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 
-/* BWS */
-.jspsych-maxdiff-table { max-width: 1180px; }
-.alt { text-align: left; padding: 4px 8px; display: flex; gap: 14px; align-items: center; }
-/* previews large enough to see the difference: 360 px per level (review by Mark Colley) */
-.alt video.preview { width: 720px; border-radius: 4px; flex: none; background: #000; }
-.alt .levels { color: #5f6368; font-size: 14px; }
+/* Importance ratings: one property per page, with a large example video */
+.rate-property video.preview { display: block; width: 100%; max-width: 1180px; margin: 0 auto; border-radius: 4px; background: #000; }
+.rate-property video.preview.four { width: auto; max-width: 100%; height: 46vh; }  /* four palettes, two rows */
+.preview-levels { display: grid; grid-template-columns: 1fr 1fr; max-width: 1180px; margin: 6px auto 0; text-align: center; font-weight: 500; }
+.jspsych-content .rate-property p.levels { text-align: center; margin: 6px 0 0; }
 
 /* A/B questions */
 .questions { text-align: left; max-width: 1000px; margin: 16px auto; }

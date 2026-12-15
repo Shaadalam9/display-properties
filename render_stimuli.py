@@ -210,10 +210,17 @@ def reencode(root: Path, workers: int = 4) -> None:
                 print(f"{k}/{len(clips)} clips re-encoded", flush=True)
 
 
-def build_previews(properties: list[dict], checked: dict) -> list[str]:
-    """A 5 s looping example per property for the ranking screens: its low and high clip
+def build_previews(properties: list[dict], checked: dict, scenes: list[dict]) -> list[str]:
+    """A 5 s looping example per property for the importance pages: its low and high clip
     side by side (2 x 2 for a property with three variants), from the scene where the pair
     differs most. Uses the rendered clips, so run it after rendering."""
+    by_id = {s["id"]: s for s in scenes}
+
+    def after_event(scene_id: str, length: float = 5.0) -> float:
+        """1.5 s before the event ends, in seconds of the stimulus, if the rest fits."""
+        s = by_id[scene_id]
+        return max(0.0, min(s["event_s"][1] - s["start_s"] - 1.5, s["duration_s"] - length))
+
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     made = []
     for prop in properties:
@@ -228,13 +235,14 @@ def build_previews(properties: list[dict], checked: dict) -> list[str]:
         if not all(p.exists() for p in paths):
             print(f"{prop['id']}: clips of {scene} not rendered yet; no preview")
             continue
-        # timing properties differ before the event (overlay off vs on); the rest at it
-        start = 1.0 if any(k in prop["render"]["low"] or k in next(iter(high_levels(prop).values()))
+        # timing properties differ where the display is not needed: show it switching off after the
+        # event (low) while it stays on (high); the rest differ during the event
+        start = after_event(scene) if any(k in prop["render"]["low"] or k in next(iter(high_levels(prop).values()))
                            for k in TIMING_KEYS) else 5.0
         inputs = []
         for path in paths:
             inputs += ["-ss", f"{start}", "-t", "5", "-i", str(path)]
-        scaled = "".join(f"[{i}:v]scale=480:270[v{i}];" for i in range(len(paths)))
+        scaled = "".join(f"[{i}:v]scale=640:360[v{i}];" for i in range(len(paths)))
         if len(paths) == 2:
             layout = "[v0][v1]hstack=inputs=2[out]"
         else:
@@ -256,7 +264,7 @@ def main() -> None:
     parser.add_argument("--preview", action="store_true", help="contact sheet of stills instead of videos")
     parser.add_argument("--calibrate", action="store_true", help="camera calibration image per scene")
     parser.add_argument("--previews", action="store_true",
-                        help="build the ranking screens' example videos from the rendered clips")
+                        help="build the importance pages' example videos from the rendered clips")
     parser.add_argument("--check", action="store_true",
                         help="report how much each pair differs in each scene, without rendering videos")
     parser.add_argument("--delivered", action="store_true",
@@ -283,7 +291,7 @@ def main() -> None:
     check_path = PROJECT_ROOT / "study" / "stimulus_check.json"
     checked = json.loads(check_path.read_text()) if check_path.exists() else {}
     if args.previews:
-        build_previews(props, checked)
+        build_previews(props, checked, load_scenes(config))
         return
     for scene in scenes:
         geometry = geometry_for(scene)

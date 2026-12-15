@@ -36,7 +36,7 @@ const LOCAL_FILE = path.resolve(ROOT, process.env.DATA_FILE || path.join('data',
 
 // jsPsych and the plugins come from npm (versions pinned in package-lock.json).
 const JSPSYCH_PLUGINS = [
-    'browser-check', 'call-function', 'fullscreen', 'instructions', 'maxdiff', 'preload',
+    'browser-check', 'call-function', 'fullscreen', 'instructions', 'preload',
     'survey-html-form', 'survey-likert', 'survey-multi-choice', 'survey-text', 'video-button-response',
     'webgazer-init-camera', 'webgazer-calibrate',
 ];
@@ -140,7 +140,7 @@ app.get('/finish_fail', page('finish_fail.html'));
 
 // --- PLAN ASSIGNMENT
 // The participant plans (public/design.json) are handed out in turn, 0, 1, 2, ..., so every run
-// of consecutive participants is balanced (BWS versions, properties, scenes, sides), as in a
+// of consecutive participants is balanced (rating orders, properties, scenes, sides), as in a
 // counterbalanced design; drawing a plan at random in each browser would not be. The counter
 // lives in the database (collection "counters"), or next to the local data file. Debug sessions
 // get a random plan and leave the counter alone.

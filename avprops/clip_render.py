@@ -41,8 +41,9 @@ def _hex(code: str) -> tuple[int, int, int]:
 
 # The four palettes of the preference study this one feeds (palette_id 0-3), with their
 # colours as RGB: "target" fills, outlines and marks road users, "trajectory" draws the
-# path, "highlight" is the accent (here: the second road-user class when class_colours is
-# on), "label_text"/"label_background" the text panels. "far" is where the path's
+# path, "highlight" is the accent (the warning icon), "second" marks vehicles when
+# class_colours is on (default: the accent; violet in the standard palette, whose orange
+# accent was hard to tell from the yellow), "label_text"/"label_background" the text panels. "far" is where the path's
 # uncertainty gradient ends (and the low end of the confidence bar); the palettes define none.
 # It is a neutral light grey, not red: red reads as danger rather than as "less certain"
 # (review by Mark Colley, 2026-11-09).
@@ -50,7 +51,7 @@ FAR = _hex("#D0D0D0")
 PALETTES = {
     0: {"name": "automotive_standard", "target": _hex("#FFDC00"), "trajectory": _hex("#5AC8F5"),
         "highlight": _hex("#FFA000"), "label_text": _hex("#FFFFFF"), "label_background": _hex("#000000"),
-        "far": FAR},
+        "far": FAR, "second": _hex("#A64DFF")},
     1: {"name": "accessibility_okabe_ito", "target": _hex("#56B4E9"), "trajectory": _hex("#009E73"),
         "highlight": _hex("#E69F00"), "label_text": _hex("#111111"), "label_background": _hex("#F0E442"),
         "far": FAR},
@@ -592,7 +593,8 @@ class ClipRenderer:
         if style.path_uncertainty > 0:
             # colour along the path: near = path hue, far = "far" hue, by image row
             rows = np.arange(self.height, dtype=np.float32)
-            near_v, far_v = left[0, 1], left[-1, 1]
+            # the path starts below the picture: the gradient starts where it comes into view
+            near_v, far_v = min(left[0, 1], self.height), left[-1, 1]
             t = np.clip((near_v - rows) / max(near_v - far_v, 1.0), 0, 1) * style.path_uncertainty
             colour = (np.outer(1 - t, pal["trajectory"]) + np.outer(t, pal["far"]))[:, None, :]
             ov.paint(band, np.broadcast_to(colour, (self.height, self.width, 3)), style.trajectory_alpha)
@@ -620,12 +622,12 @@ class ClipRenderer:
                 ov.paint(chev, (255, 255, 255), min(1.0, style.trajectory_alpha + 0.2))
 
     def _colour_for(self, det: dict, style: Style, pal: dict):
-        return pal["highlight"] if style.class_colours and det["kind"] == "vehicle" else pal["target"]
+        return pal.get("second", pal["highlight"]) if style.class_colours and det["kind"] == "vehicle" else pal["target"]
 
     def _draw_highlights(self, ov: Overlay, frame: dict, style: Style, pal: dict, index: int = 0) -> list[dict]:
         shape = (self.height, self.width)
         shown = self._shown(frame, style)
-        thick = max(2, int(round(self.height / 300)))
+        thick = max(2, int(round(self.height / 120)))   # outlines stay visible in the delivered size
         for det in shown:
             colour = self._colour_for(det, style, pal)
             x0, y0, x1, y1 = (int(v) for v in det["box"])
@@ -664,34 +666,62 @@ class ClipRenderer:
                 ov.paint(m, self._colour_for(mark["det"], style, pal), 0.95)
         return shown
 
+    def _sideways_speed(self, tid: int, index: int, max_mps: float = 15.0) -> float | None:
+        """Sideways speed (m/s) of a road user over the last second, or None when its track is
+        too short or jumps. Earlier positions are moved into the car's present frame with the
+        driven path, so that the car's own turning is not taken for movement of the others."""
+        track, window = self._tracks.get(tid, {}), int(round(self.fps))
+        seen = [i for i in range(index - window, index + 1) if i in track]
+        if index not in track or len(seen) < 0.7 * window:
+            return None
+        ground = np.array([track[i] for i in seen], float)
+        if self._pose is not None:
+            x, d, psi = (np.asarray(self._pose[k], float) for k in ("x", "d", "psi"))
+            turn = psi[seen]
+            world = np.column_stack([x[seen] + np.cos(turn) * ground[:, 0] + np.sin(turn) * ground[:, 1],
+                                     d[seen] - np.sin(turn) * ground[:, 0] + np.cos(turn) * ground[:, 1]])
+            rel = world - [x[index], d[index]]
+            ground = np.column_stack([np.cos(psi[index]) * rel[:, 0] - np.sin(psi[index]) * rel[:, 1],
+                                      np.sin(psi[index]) * rel[:, 0] + np.cos(psi[index]) * rel[:, 1]])
+        t = (np.array(seen) - index) / self.fps
+        speed, offset = np.polyfit(t, ground[:, 0], 1)
+        off_line = float(np.sqrt(np.mean((ground[:, 0] - (speed * t + offset)) ** 2)))
+        if abs(speed) > max_mps or off_line > 0.5 + 0.1 * abs(speed):   # a jump of the track, not movement
+            return None
+        return float(speed)
+
     def _draw_predictions(self, ov: Overlay, frame_index: int, style: Style, pal: dict, shown: list[dict]) -> None:
         if not style.predicted_paths:
             return
-        k = max(1, int(round(1.0 * self.fps)))  # velocity over the last second; shorter windows jitter
-        lines = []
+        arrows = []
         for det in shown:
-            track = self._tracks.get(int(det.get("tid", -1)), {})
-            now, before = track.get(frame_index), track.get(frame_index - k)
-            if now is None or before is None:
+            tid = int(det.get("tid", -1))
+            # Only sideways movement: distances to others are too coarse for a speed along the road.
+            speed = self._sideways_speed(tid, frame_index)
+            if speed is None or abs(speed) < 0.5:
                 continue
-            # Only sideways movement: the camera car's own forward speed is unknown, and it
-            # makes everything ahead seem to approach; lateral ground position is unaffected.
-            velocity = np.array([(now[0] - before[0]) / (k / self.fps), 0.0])
-            if abs(velocity[0]) < 0.4:
+            now = self._tracks[tid][frame_index]
+            if now[1] > 40.0:
                 continue
-            ahead = np.array([now + velocity * t for t in np.linspace(0, 2.0, 12)])
-            ahead = ahead[ahead[:, 1] > 1.0]
-            if len(ahead) >= 2:
-                lines.append(self.camera.to_image(ahead).round().astype(np.int32))
-        if lines:
-            thick = max(2, int(round(self.height / 240)))
+            ends = self.camera.to_image(np.array([now, now + [2.0 * speed, 0.0]]))
+            ends[:, 1] = np.minimum(ends[:, 1], 0.96 * self.height)   # feet below the picture: keep it in view
+            if abs(ends[1, 0] - ends[0, 0]) > 12:
+                arrows.append(ends)
+        if arrows:
+            thick = max(3, int(round(self.height / 130)))
 
             def draw(m):
-                for p in lines:
-                    cv2.polylines(m, [p], False, 255, thick, cv2.LINE_AA)
-                    cv2.circle(m, (int(p[-1][0]), int(p[-1][1])), thick * 2, 255, -1, cv2.LINE_AA)
+                for start, end in arrows:
+                    side = np.sign(end[0] - start[0])
+                    head = min(4.0 * thick, 0.6 * abs(end[0] - start[0]))
+                    neck = (end[0] - side * head, end[1])
+                    cv2.line(m, tuple(int(round(v)) for v in start), tuple(int(round(v)) for v in neck), 255, thick, cv2.LINE_AA)
+                    tip = np.array([end, [neck[0], end[1] - 0.6 * head], [neck[0], end[1] + 0.6 * head]])
+                    cv2.fillPoly(m, [tip.round().astype(np.int32)], 255, cv2.LINE_AA)
 
-            ov.paint(_mask((self.height, self.width), draw), (255, 255, 255), 0.85)
+            mask = _mask((self.height, self.width), draw)
+            ov.paint(_halo(mask, 0.5), (0, 0, 0), 0.5)
+            ov.paint(mask, (255, 255, 255), 0.95)
 
     def _dim_mask(self, frame: dict, style: Style, index: int = 0) -> np.ndarray:
         keep = np.zeros((self.height, self.width), np.uint8)
@@ -745,7 +775,11 @@ class ClipRenderer:
         if style.manoeuvre_cue and self.scene.get("manoeuvre"):
             text = self.scene["manoeuvre"]
             x, y = 40 * unit, panel_y + (60 * unit if style.explanation_detail else 0)
-            boxed((x + 64 * unit, y + 22 * unit), text, 24 * unit, "lm")
+            # one dark panel behind the icon and the text: the icon alone is lost against the sky
+            length = draw.textlength(text, font=_font(24 * unit))
+            draw.rounded_rectangle((x - 6 * unit, y - 4 * unit, x + 64 * unit + length + 12 * unit, y + 48 * unit),
+                                   radius=10 * unit, fill=pal["label_background"] + (int(round(170 * strength)),))
+            draw.text((x + 56 * unit, y + 22 * unit), text, font=_font(24 * unit), fill=pal["label_text"] + (a,), anchor="lm")
             d = -1 if "left" in text.lower() else 1 if "right" in text.lower() else 0
             cx, cy, s = x + 24 * unit, y + 22 * unit, 18 * unit
             if "stop" in text.lower() or "wait" in text.lower():
@@ -772,7 +806,7 @@ class ClipRenderer:
             else:
                 w, h = 180 * unit, 14 * unit
                 boxed((x1, y1 - h - 10 * unit), "Confidence", 18 * unit, "rd")
-                draw.rounded_rectangle((x1 - w, y1 - h, x1, y1), radius=h / 2, fill=(255, 255, 255, int(a * 0.35)))
+                draw.rounded_rectangle((x1 - w, y1 - h, x1, y1), radius=h / 2, fill=(0, 0, 0, int(a * 0.65)))   # dark, so a grey (low) bar shows
                 colour = pal["trajectory"] if c >= 0.6 else pal["far"]
                 draw.rounded_rectangle((x1 - w, y1 - h, x1 - w + max(h, w * c), y1), radius=h / 2, fill=colour + (a,))
 

@@ -139,7 +139,7 @@ def main() -> None:
     (OUT / "properties").mkdir(exist_ok=True)
     for prop in design["properties"]:
         property_gif(prop, OUT / "properties" / f"{prop['id']}.gif", width=560 if prop.get("variants") else 480)
-    print(OUT / "properties", "(17 GIFs)")
+    print(OUT / "properties", f"({len(list((OUT / 'properties').glob('*.gif')))} GIFs)")
 
 
 if __name__ == "__main__":

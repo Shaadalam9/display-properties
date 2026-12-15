@@ -6,7 +6,7 @@
 // Timeline: preload -> full screen -> device check -> welcome and consent -> camera check ->
 // demographics -> questionnaires -> eye-tracker calibration -> comprehension clips ("what will
 // the car do next?") -> baseline video + open question with hints (Task C) -> importance
-// (Task A, one property per page) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
+// (Task A: does it matter? yes/no, one property per page) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
 // (Task B: each property in two scenes, catch pairs and one display vs no display pair) -> what
 // people want the display to show -> final comment -> finish page with the worker code.
 // Gaze is recorded on every video and importance page, from the first video to the last pair.
@@ -247,7 +247,10 @@ function buildTimeline(design, assigned_plan) {
     });
 
     // stimulus_url (config): stimuli/ when the server has the clips, or the URL where they are hosted
-    var clip = function(scene, name) { return design.stimulus_url + scene + '/' + name + '.mp4'; };
+    // the design's version is part of the address: browsers keep clips for a day, and without it a
+    // returning visitor saw the old clips after an update (2026-12-15)
+    var stimulus = function(path) { return design.stimulus_url + path + '?v=' + design.generated_at.replace(/\D/g, ''); };
+    var clip = function(scene, name) { return stimulus(scene + '/' + name + '.mp4'); };
     var pairClip = function(plan, level) {
         return plan.property === 'no_display' ? clip(plan.scene, level)
             : clip(plan.scene, levelFile(plan.property, level, plan.high_variant));
@@ -268,7 +271,7 @@ function buildTimeline(design, assigned_plan) {
     var videos = [baseline_clip];
     pair_plan.forEach(function(p) { videos.push(pairClip(p, p.a_level), pairClip(p, p.b_level)); });
     comprehension_plan.forEach(function(c) { videos.push(clip(c.scene, levelFile(c.property, c.level, c.high_variant))); });
-    design.properties.forEach(function(p) { if (p.preview) videos.push(design.stimulus_url + p.preview); });
+    design.properties.forEach(function(p) { if (p.preview) videos.push(stimulus(p.preview)); });
     timeline.push({
         type: jsPsychPreload,
         video: videos,
@@ -384,7 +387,7 @@ function buildTimeline(design, assigned_plan) {
         preamble: '<h1>About you</h1>',
         html: '<div class="questions"><p class="q">Nationality</p>' + countrySelect('nationality') +
             '<p class="q">Country you currently live in</p>' + countrySelect('country_residence') +
-            '<p class="q">Country you have lived in the longest</p>' + countrySelect('country_longest') + '</div>',
+            '<p class="q">Country you have lived in longest</p>' + countrySelect('country_longest') + '</div>',
         button_label: 'Continue',
         data: { task: 'demographics' }
     });
@@ -396,7 +399,7 @@ function buildTimeline(design, assigned_plan) {
             { prompt: 'Do you have a driving licence?', name: 'licence', options: ['Yes', 'No'], required: true },
             { prompt: 'How often do you travel by car (as driver or passenger)?', name: 'car_frequency', options: ['Daily', 'A few times a week', 'A few times a month', 'Rarely or never'], required: true },
             { prompt: 'How much experience do you have with driver-assistance or self-driving features?', name: 'automation_experience', options: ['None', 'A little', 'Some', 'A lot'], required: true },
-            { prompt: 'Have you ever ridden in a car that drives itself?', name: 'av_ride', options: ['Yes', 'No'], required: true },
+            { prompt: 'Have you ever been a passenger in a self-driving car?', name: 'av_ride', options: ['Yes', 'No'], required: true },
             { prompt: 'How familiar are you with head-up or augmented-reality displays in cars?', name: 'ar_familiarity', options: ['Not at all', 'Slightly', 'Moderately', 'Very'], required: true }
         ],
         data: { task: 'demographics' }
@@ -483,7 +486,7 @@ function buildTimeline(design, assigned_plan) {
         timeline.push({
             type: jsPsychVideoButtonResponse,
             stimulus: [clip(c.scene, levelFile(c.property, c.level, c.high_variant))],
-            prompt: '<div class="trial-description"><p>You sit in this car as a passenger and the car drives itself. ' +
+            prompt: '<div class="trial-description"><p>You are sitting in this car as a passenger, and the car drives itself. ' +
                 'The video stops before the end; you can replay it.</p><p><strong>' + c.spec.question + '</strong></p></div>',
             choices: c.options,
             stop: c.spec.stop_s,
@@ -555,24 +558,24 @@ function buildTimeline(design, assigned_plan) {
     var tasks_start = timeline.length;
 
     // --- Task A and Task B trials, with the attention checks between them
-    // Task A: one property per page (the supervisor's request, 2026-12-15), rated for importance
+    // Task A: one property per page (the supervisor's request, 2026-12-15), with a yes/no question:
+    // does it matter which version the car shows? (Shadab, 2026-12-15)
     var rating_blocks = rating_plan.map(function(id, k) {
         var p = props[id];
         // a short looping example of the property (render_stimuli.py --previews): low on the
         // left, high on the right (the palettes: all four)
         var example = !p.preview ? '<p>' + p.low + ' &hellip; ' + p.high + '</p>' :
-            '<video class="preview' + (p.variants ? ' four' : '') + '" id="preview" src="' + design.stimulus_url + p.preview +
+            '<video class="preview' + (p.variants ? ' four' : '') + '" id="preview" src="' + stimulus(p.preview) +
             '" autoplay muted loop playsinline></video>' +
             (p.variants ? '<p class="levels">The same moment in four versions</p>'
                 : '<div class="preview-levels"><span>' + p.low + '</span><span>' + p.high + '</span></div>') +
             '<div class="replay-row" id="replay-row"></div>';
         return {
             type: jsPsychSurveyHtmlForm,
-            html: '<div class="rate-property"><h2>How important is this? (' + (k + 1) + ' of ' + rating_plan.length + ')</h2>' +
+            html: '<div class="rate-property"><h2>' + STUDY_TEXT.mattersTitle + ' (' + (k + 1) + ' of ' + rating_plan.length + ')</h2>' +
                 '<p class="trial-description"><strong>' + p.name + '.</strong> ' + p.description + '</p>' + example +
-                '<div class="questions"><p class="q">You sit in this car as a passenger. How important is this part of ' +
-                'the display for you to understand what the car is doing and why?</p>' +
-                scaleHtml('rating', design.importance.scale_points, 'Not important at all', 'Extremely important') +
+                '<div class="questions"><p class="q">' + STUDY_TEXT.mattersQuestion + '</p>' +
+                choiceHtml('rating', STUDY_TEXT.mattersAnswers) +
                 '</div></div>',
             button_label: 'Continue',
             data: { task: 'importance', index: k, property: id },
@@ -597,13 +600,13 @@ function buildTimeline(design, assigned_plan) {
             '<h2>Compare the videos (' + (i + 1) + ' of ' + pair_plan.length + ')</h2>' +
             '<p class="trial-description">Both videos show the same moment, seen from your seat in a car that drives ' +
             'itself. Each video is ' + Math.round(design.ab.min_view_s) + ' seconds long and repeats. The displays may ' +
-            'differ in one property.</p>' +
+            'differ in one feature.</p>' +
             '<div class="pair"><div><h3>Video A</h3>' + videoTag(pairClip(plan, plan.a_level), 'video-a') + '</div>' +
             '<div><h3>Video B</h3>' + videoTag(pairClip(plan, plan.b_level), 'video-b') + '</div></div>' +
             '<div class="replay-row" id="replay-row"></div>' +
             '<div class="questions">' +
             '<p class="q">Did you notice a difference between the displays in A and B?</p>' + choiceHtml('noticed', [['yes', 'Yes'], ['no', 'No']]) +
-            '<p class="q">Which display would you prefer to have while sitting in this car?</p>' +
+            '<p class="q">Which display would you prefer if you were sitting in this car?</p>' +
             choiceHtml('preferred', [['-2', 'A, clearly'], ['-1', 'A, slightly'], ['0', 'No preference'],
                                      ['1', 'B, slightly'], ['2', 'B, clearly']]) +
             '<p class="q">How much does the difference between A and B matter to you?</p>' + scaleHtml('importance', points, 'Not at all', 'Very much');

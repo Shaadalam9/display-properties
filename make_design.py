@@ -55,7 +55,7 @@ def main() -> None:
         print(f"  campaigns (link parameter campaign=<id>): "
               + ", ".join(f"{k} = {v}" for k, v in design["campaigns"].items()))
     print(f"  {len(properties)} properties, {len(design['scenes'])} scenes")
-    print(f"  Importance: {len(properties)} ratings, one property per page")
+    print(f"  Importance: {len(properties)} yes/no questions, one property per page")
     ab = design["ab"]
     print(f"  A/B pairs per participant: {ab['tunable_per_participant']} tunable properties x "
           f"{ab['scenes_per_property']} scenes + {ab['categorical_per_participant']} categorical + "

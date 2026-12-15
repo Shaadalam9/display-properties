@@ -24,12 +24,12 @@ The crowdsourcing setup follows [bazilinskyy/ehmi-vehicles](https://github.com/b
 
 ```mermaid
 flowchart LR
-    lit["Literature review<br/>~35 candidate properties"] --> screen["Screening<br/>17 properties that can be<br/>shown in a clip"]
+    lit["Literature review<br/>~35 candidate properties"] --> screen["Screening<br/>14 properties that can be<br/>shown in a clip"]
     dash["Dashcam drives<br/>in many cities"] --> scan["scan_videos.py<br/>calm and risky stretches"]
     scan --> geo["Perception pipeline<br/>road users, path, depth,<br/>camera calibration"]
     geo --> render["render_stimuli.py<br/>low and high clip<br/>per property and scene"]
     screen --> render
-    render --> exp["Online experiment<br/>importance ratings + A/B pairs"]
+    render --> exp["Online experiment<br/>yes/no importance questions + A/B pairs"]
     exp --> ana["analysis.py<br/>pre-registered rules"]
     ana --> sel["~4 properties<br/>to personalise"]
 ```
@@ -40,13 +40,13 @@ flowchart LR
 3. A perception pipeline extracts, per frame, the road users, the car's planned path, distances and the camera
    calibration. The renderer draws the display from that geometry, once per property level, so the two clips of a
    pair differ in that one property only.
-4. Participants rate how important each property is and compare A/B clips; the analysis applies the selection
+4. Participants say for each property whether it matters to them and compare A/B clips; the analysis applies the selection
    rules.
 
 ## The properties
 
 `study/properties.json` lists every candidate property with its source, its levels and why it was screened in or out.
-These are the 17 configurations the study checks. Each one is a single setting of the display; its two clips
+These are the 14 configurations the study checks. Each one is a single setting of the display; its two clips
 (low and high) differ only in that setting, everything else stays at the default. The clips below are the ones
 participants see with each property on the importance pages; in the A/B pairs they see the two levels as full
 videos instead.
@@ -55,72 +55,64 @@ videos instead.
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Path visibility**<br>`trajectory_alpha` | How strongly the car's planned path is drawn on the road.<br><br>Low: Faint<br>High: Solid | <img src="docs/figures/properties/trajectory_alpha.gif" width="420" alt="Path visibility: Faint vs Solid"> |
-| **Path width**<br>`path_width` | How wide the planned path is drawn.<br><br>Low: Thin line<br>High: Car-wide band | <img src="docs/figures/properties/path_width.gif" width="420" alt="Path width: Thin line vs Car-wide band"> |
+| **Path visibility**<br>`trajectory_alpha` | How clearly the car's planned path is drawn on the road.<br><br>Low: Faint<br>High: Solid | <img src="docs/figures/properties/trajectory_alpha.gif" width="420" alt="Path visibility: Faint vs Solid"> |
+| **Path width**<br>`path_width` | How wide the planned path is drawn.<br><br>Low: Thin line<br>High: As wide as the car | <img src="docs/figures/properties/path_width.gif" width="420" alt="Path width: Thin line vs As wide as the car"> |
 | **Path length**<br>`path_length` | How far ahead the planned path is shown.<br><br>Low: Short (about 8 m)<br>High: Long (about 35 m) | <img src="docs/figures/properties/path_length.gif" width="420" alt="Path length: Short (about 8 m) vs Long (about 35 m)"> |
-| **Path style**<br>`path_style` | Whether the path is a plain band or carries arrows that flow forward.<br><br>Low: Plain band<br>High: Flowing arrows | <img src="docs/figures/properties/path_style.gif" width="420" alt="Path style: Plain band vs Flowing arrows"> |
-| **Path certainty colour**<br>`path_uncertainty` | Whether the path changes colour further ahead, where the car is less certain.<br><br>Low: One colour<br>High: Fades to grey further ahead | <img src="docs/figures/properties/path_uncertainty.gif" width="420" alt="Path certainty colour: One colour vs Fades to grey further ahead"> |
+| **Path style**<br>`path_style` | Whether the path is a plain band or has moving arrows on it.<br><br>Low: Plain band<br>High: Moving arrows | <img src="docs/figures/properties/path_style.gif" width="420" alt="Path style: Plain band vs Moving arrows"> |
 
 **Planned manoeuvre**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Manoeuvre cue**<br>`manoeuvre_cue` | An icon and short text naming the car's next manoeuvre.<br><br>Low: None<br>High: Icon and text, e.g. 'Turning left' | <img src="docs/figures/properties/manoeuvre_cue.gif" width="420" alt="Manoeuvre cue: None vs Icon and text, e.g. 'Turning left'"> |
+| **Action message**<br>`manoeuvre_cue` | An icon and a short text that say what the car is doing.<br><br>Low: No message<br>High: Message, e.g. 'Waiting at crossing' | <img src="docs/figures/properties/manoeuvre_cue.gif" width="420" alt="Action message: No message vs Message, e.g. 'Waiting at crossing'"> |
 
 **Road users**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Highlight strength**<br>`mask_alpha` | How strongly the road users the car reacts to are highlighted.<br><br>Low: Subtle<br>High: Strong | <img src="docs/figures/properties/mask_alpha.gif" width="420" alt="Highlight strength: Subtle vs Strong"> |
-| **Which road users are highlighted**<br>`highlight_scope` | Only the road users the car reacts to, or every road user it detects.<br><br>Low: Only those the car reacts to<br>High: All detected | <img src="docs/figures/properties/highlight_scope.gif" width="420" alt="Which road users are highlighted: Only those the car reacts to vs All detected"> |
-| **Highlight style**<br>`highlight_style` | How the road users are marked.<br><br>Low: Outline<br>High: Filled shape | <img src="docs/figures/properties/highlight_style.gif" width="420" alt="Highlight style: Outline vs Filled shape"> |
-| **Colour by road-user type**<br>`class_colours` | Whether pedestrians and vehicles are highlighted in different colours.<br><br>Low: One colour for all<br>High: Different colour per type | <img src="docs/figures/properties/class_colours.gif" width="420" alt="Colour by road-user type: One colour for all vs Different colour per type"> |
-| **Pedestrian marker size**<br>`marker_size` | Size of the marker above pedestrians.<br><br>Low: Small<br>High: Large | <img src="docs/figures/properties/marker_size.gif" width="420" alt="Pedestrian marker size: Small vs Large"> |
-| **Other road users' paths**<br>`predicted_paths` | Lines showing where moving road users are heading.<br><br>Low: Off<br>High: On | <img src="docs/figures/properties/predicted_paths.gif" width="420" alt="Other road users' paths: Off vs On"> |
+| **Highlight strength**<br>`mask_alpha` | How strongly the display colours the road users that the car reacts to.<br><br>Low: Weak<br>High: Strong | <img src="docs/figures/properties/mask_alpha.gif" width="420" alt="Highlight strength: Weak vs Strong"> |
+| **Which road users are highlighted**<br>`highlight_scope` | Whether the display highlights only the road users that the car reacts to, or all the road users it has detected.<br><br>Low: Only those the car reacts to<br>High: All road users | <img src="docs/figures/properties/highlight_scope.gif" width="420" alt="Which road users are highlighted: Only those the car reacts to vs All road users"> |
+| **Highlight style**<br>`highlight_style` | How the display marks road users.<br><br>Low: Outline<br>High: Filled shape | <img src="docs/figures/properties/highlight_style.gif" width="420" alt="Highlight style: Outline vs Filled shape"> |
+| **Colour by road-user type**<br>`class_colours` | Whether people and vehicles are highlighted in different colours.<br><br>Low: One colour for all<br>High: People yellow, vehicles violet | <img src="docs/figures/properties/class_colours.gif" width="420" alt="Colour by road-user type: One colour for all vs People yellow, vehicles violet"> |
+| **Size of the pedestrian marker**<br>`marker_size` | The size of the dot above each pedestrian.<br><br>Low: Small<br>High: Large | <img src="docs/figures/properties/marker_size.gif" width="420" alt="Size of the pedestrian marker: Small vs Large"> |
+| **Other road users' paths**<br>`predicted_paths` | Arrows that show where moving road users are going.<br><br>Low: No arrows<br>High: Arrows | <img src="docs/figures/properties/predicted_paths.gif" width="420" alt="Other road users' paths: No arrows vs Arrows"> |
 
 **Text**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Explanation detail**<br>`explanation_detail` | How much the display says about why the car acts.<br><br>Low: None<br>High: e.g. 'Stopping: pedestrians crossing' | <img src="docs/figures/properties/explanation_detail.gif" width="420" alt="Explanation detail: None vs e.g. 'Stopping: pedestrians crossing'"> |
-
-**Timing**
-
-| Property | What changes | Low (left) vs high (right) |
-|---|---|---|
-| **When the display is shown**<br>`show_when` | Only around the event, or for the whole drive.<br><br>Low: Only around the event<br>High: Always | <img src="docs/figures/properties/show_when.gif" width="420" alt="When the display is shown: Only around the event vs Always"> |
+| **Explanation text**<br>`explanation_detail` | A short text that says what the car is doing and why.<br><br>Low: No text<br>High: Text, e.g. 'Waiting: pedestrians crossing' | <img src="docs/figures/properties/explanation_detail.gif" width="420" alt="Explanation text: No text vs Text, e.g. 'Waiting: pedestrians crossing'"> |
 
 **Vehicle state**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Confidence indicator**<br>`confidence_indicator` | A bar showing how confident the car is about what it sees.<br><br>Low: None<br>High: Confidence bar | <img src="docs/figures/properties/confidence_indicator.gif" width="420" alt="Confidence indicator: None vs Confidence bar"> |
+| **Confidence bar**<br>`confidence_indicator` | A bar that shows how sure the car is about what it sees.<br><br>Low: No bar<br>High: Bar | <img src="docs/figures/properties/confidence_indicator.gif" width="420" alt="Confidence bar: No bar vs Bar"> |
 
 **Context**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Background dimming**<br>`background_dim_alpha` | How much the parts of the scene that do not matter are darkened.<br><br>Low: None<br>High: Strong | <img src="docs/figures/properties/background_dim_alpha.gif" width="420" alt="Background dimming: None vs Strong"> |
+| **Background dimming**<br>`background_dim_alpha` | Whether the background is darkened, so that the path and the road users stand out.<br><br>Low: Not darkened<br>High: Darkened | <img src="docs/figures/properties/background_dim_alpha.gif" width="420" alt="Background dimming: Not darkened vs Darkened"> |
 
 **Colour**
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Colour palette**<br>`palette_id` | The set of colours used for the whole display.<br><br>Low: Standard (yellow and cyan)<br>High: Another palette: colour-blind friendly, minimal, or high-contrast | <img src="docs/figures/properties/palette_id.gif" width="420" alt="Colour palette: Standard (yellow and cyan) vs Another palette: colour-blind friendly, minimal, or high-contrast"> |
 
-Nine of the properties are tunable (continuous: path visibility, width, length and certainty colour, highlight
-strength, marker size, background dimming; ordinal: explanation detail, confidence indicator) and can be selected for
-the optimisation. The other eight are categorical (on/off or a choice between styles) and are settled by the majority
+Eight of the properties are tunable (continuous: path visibility, width and length, highlight
+strength, marker size, background dimming; ordinal: explanation text, confidence bar) and can be selected for
+the optimisation. The other six are categorical (on/off or a choice between styles) and are settled by the majority
 preference. Each is tested at two levels, so the study shows whether a property is worth tuning, not where within its
 range people's preferences lie.
 
-Four of these are the parameters of the follow-up preference study (highlight strength, path visibility, background
-dimming and colour palette), with the same ranges and defaults, so that study's choice of parameters can be checked
-against what participants rank here. The palette has three alternatives to the standard one; each participant sees
-one of them (spread evenly across participants).
+Three of these are parameters of the follow-up preference study (highlight strength, path visibility and background
+dimming; its fourth, the colour palette, is not tested here), with ranges inside that study's (the lowest path
+visibility and highlight strength are raised so that both can still be seen on the footage), so that study's choice of parameters can be checked
+against what participants rank here.
 
 Not in the study: distance labels, a status panel and the panel position are kept as reserves; placement, audio,
-on-demand display, explanation timing, path shape and text size are fixed or excluded, with the reason in
+when the display is shown (always around the event), path certainty colour (the path in a recorded clip is known exactly), colour palette (too many things change at once to judge in one question), on-demand display, explanation timing, path shape and text size are fixed or excluded, with the reason in
 `properties.json`.
 
 ## The scenes
@@ -172,7 +164,7 @@ flowchart TD
     A[Consent and demographics] --> B[Questionnaires:<br/>trust in automation, affinity for technology]
     B --> C[Comprehension:<br/>clip stops, 'what will the car do next?']
     C --> D[Baseline clip + open question]
-    D --> E[Task A: rate importance<br/>17 properties, one per page]
+    D --> E[Task A: does it matter? yes/no<br/>14 properties, one per page]
     E --> F[Task B: 17 A/B pairs<br/>6 tunable properties in 2 scenes each,<br/>2 categorical, 2 catch pairs,<br/>display vs no display]
     F --> H[Final comment, completion code]
 ```
@@ -186,50 +178,50 @@ flowchart TD
    type.
 3. **Comprehension:** one clip per scene with a question, at a random level of one property. The clip stops before the
    car acts and the participant answers "What will the car do next?", before any property is named. Properties whose
-   high level names the action in words (explanation detail, manoeuvre cue) are left out here, as they would give the
+   high level names the action in words (explanation text, action message) are left out here, as they would give the
    answer away. With two scenes and about 10–20 answers per level, this measure is exploratory.
-4. **Open question (Task C):** a baseline clip, then "What would you want this display to show, or show differently?"
+4. **Open question (Task C):** a baseline clip, then "What should this display show, or show differently?"
    with ten examples to tick (the path, the next action, why, road users, danger, how sure it is, speed, distance,
    less information, something else) and a text box.
-5. **Importance (Task A):** the 17 properties one by one, one per page. The participant rates how important each is
-   for understanding what the car is doing and why (1–7). Each page has a large looping video of the property's two
+5. **Importance (Task A):** the 14 properties one by one, one per page. The participant answers one question: "Does it matter
+   to you which of these two versions the car shows?" (yes / no). Each page has a large looping video of the property's two
    levels side by side, so it is judged from what it looks like and not only from its name.
 6. **A/B pairs (Task B):** the same situation with a property at its low and high level (sides randomised): did you
    notice a difference, which display would you prefer while riding (A clearly, A slightly, no preference, B slightly,
-   B clearly), and how much does the difference matter (1–7). Each participant compares 6 of the 9 tunable properties,
+   B clearly), and how much does the difference matter (1–7). Each participant compares 6 of the 8 tunable properties,
    **each in two different scenes**, so that their two answers show whether they hold a stable preference or do not
-   care; and 2 of the 8 categorical properties in one scene. Mixed in: **2 catch pairs** with the same clip on both
+   care; and 2 of the 6 categorical properties in one scene. Mixed in: **2 catch pairs** with the same clip on both
    sides (reporting a difference there is a false alarm) and the display vs the same clip without a display.
    "Continue" works only once the clips have played through (`ab_min_view_s`, 14 s).
 7. Six attention checks between the trials, one about the videos themselves; three wrong answers end the study, with a
    partial payment.
 
-The importance ratings always come before the A/B pairs, so they may shape how the pairs are judged; this is a limitation
+The importance questions always come before the A/B pairs, so they may shape how the pairs are judged; this is a limitation
 of the design. The analysis of user types (preference by trust and affinity for technology) is exploratory: at the
 planned sample size it can only find large effects.
 
 <table>
   <tr>
-    <td width="45%"><img src="docs/figures/screen_importance.jpg" alt="An importance page: one property, a video of its two levels and a scale from 1 to 7"></td>
-    <td width="55%"><img src="docs/figures/screen_pair.jpg" alt="An A/B pair: the same scene with and without the manoeuvre cue, and the questions below"></td>
+    <td width="45%"><img src="docs/figures/screen_importance.jpg" alt="An importance page: one property, a video of its two levels and a yes/no question"></td>
+    <td width="55%"><img src="docs/figures/screen_pair.jpg" alt="An A/B pair: the same scene with and without the action message, and the questions below"></td>
   </tr>
   <tr>
     <td><em>Task A: the importance of one property.</em></td>
-    <td><em>Task B: an A/B pair (here: the manoeuvre cue in Hanoi).</em></td>
+    <td><em>Task B: an A/B pair (here: the action message in Hanoi).</em></td>
   </tr>
 </table>
 
 <p align="center">
   <img src="docs/figures/preview.gif" width="640" alt="A property example: highlight strength at its low and high level">
-  <br><em>A property example: highlight strength, subtle (left) and strong (right).</em>
+  <br><em>A property example: highlight strength, weak (left) and strong (right).</em>
 </p>
 
 Data is saved after every trial, so the answers of participants who stop early are kept. Every random assignment of a
-session (the order of the importance ratings, which properties are compared in which scenes, the sides, the
-palette alternative, the catch pairs, the order of the pairs and the comprehension clips) comes from one of 500
+session (the order of the importance questions, which properties are compared in which scenes, the sides, the
+catch pairs, the order of the pairs and the comprehension clips) comes from one of 500
 **participant plans** made in Python (`avprops/design.py`, `build_plans`) and stored in `public/design.json`. The
 server hands the plans out in turn (a counter in the database), so every run of consecutive participants is
-counterbalanced: in each block of 17 plans every property is rated at each position once, properties, scenes, palette alternatives and sides
+counterbalanced: in each block of 14 plans every property is asked about at each position once, properties, scenes and sides
 are spread evenly, a property is high on A in one of its scenes and on B in the other, and catch pairs never come first
 or back to back. The experiment logs the plan in its first row; `simulate.py` uses the same plans, so
 the experiment and the simulation cannot drift apart, and `plan_mismatches` checks a session against the plan it
@@ -288,29 +280,24 @@ uv run python make_figures.py                            # the figures in this R
 
 ```
 public/stimuli/
-├── hanoi_risky/                         one folder per scene, 38 clips each
+├── hanoi_risky/                         one folder per scene, 30 clips each
 │   ├── baseline.mp4                     the default display
 │   ├── none.mp4                         the same clip without a display
 │   ├── trajectory_alpha_low.mp4         low and high clip of each property
 │   ├── trajectory_alpha_high.mp4
-│   ├── ...                              (16 properties x 2)
-│   ├── palette_id_low.mp4               the standard palette
-│   ├── palette_id_high_okabe_ito.mp4    and its three alternatives
-│   ├── palette_id_high_minimalist_hud.mp4
-│   └── palette_id_high_high_saliency.mp4
+│   └── ...                              (14 properties x 2)
 ├── valencia_calm/ ... (18 more scenes)
-└── previews/                            17 short side-by-side clips for the importance pages
+└── previews/                            14 short side-by-side clips for the importance pages
 ```
 
-Each scene folder holds 1 baseline + 1 no-display clip + 16 properties × 2 levels + the palette's 4 versions = 38
+Each scene folder holds 1 baseline + 1 no-display clip + 14 properties × 2 levels = 30
 clips, so every property can be shown in every scene. The study uses fewer: each property's A/B pair uses 4 scenes
-(below), so participants see 180 of the 722 clips, and only those are deployed. Clips are drawn at 1280 × 720 and
+(below), so participants see 152 of the 600 clips, and only those are deployed. Clips are drawn at 1280 × 720 and
 delivered at 960 × 540 (about 35 MB per participant); `render_stimuli.py --reencode` shrinks clips rendered before
 that.
 
 **Which scenes a property uses.** A property can only differ in a scene that has what it acts on: other road users'
-paths need people moving sideways, colour by type needs vehicles, "when shown" needs an event with a few seconds
-before it. `--check --delivered` measures, per scene, the share of pixels that differ between the low and high clip
+paths need people moving sideways, colour by type needs vehicles. `--check --delivered` measures, per scene, the share of pixels that differ between the low and high clip
 as participants get them (encoded, 960 px; lightly blurred so compression noise does not count) and flags pairs below
 0.2% as `WEAK` (`--check` alone does the same on fresh renders). The result is `study/stimulus_check.json`, in git,
 since it decides the design; `make_design.py` then lets each property's A/B pair use only the scenes where it passed,
@@ -338,7 +325,7 @@ MongoDB connection string they go to MongoDB instead, as in ehmi-vehicles.
 URL parameters:
 * `debug=true`: log to the browser console, skip the device check, allow continuing before a video ends, show the
   names of missing clips, and mark the data as debug (excluded from the analysis).
-* `skip_to=tasks` (with `debug=true`): start at the importance ratings and A/B tasks.
+* `skip_to=tasks` (with `debug=true`): start at the importance questions and A/B tasks.
 * `save_data=false`: do not send data to the server.
 * `worker_code=<code>`: participant code to store with the data and show on the finish page. `PROLIFIC_PID` is used
   when present; otherwise a random 14-character code is made.
@@ -403,7 +390,7 @@ Outputs go to `_output/` (not in git, as they hold personal data):
 * `participants.csv`: every participant: finished, attention answers, questionnaire scores, false alarms in the catch
   pairs, whether they preferred no display, comprehension, excluded and why. IP addresses appear only as placeholders
   (0.0.0.1, 0.0.0.2, ...).
-* `summary.csv`: per property its type, the mean importance rating with bootstrap CI, noticing (raw and minus the false-alarm
+* `summary.csv`: per property its type, the share of participants to whom it matters with bootstrap CI, noticing (raw and minus the false-alarm
   rate), the preference split (high, low, none) and majority, importance, the heterogeneity H, the score, the
   probability of being selected, comprehension after the low vs the high clip (Fisher's exact test), the correlation
   of choosing the high level with each questionnaire score, and its status.
@@ -424,13 +411,12 @@ from people who do not care.
 3. **People differ.** The heterogeneity H is the intraclass correlation of a participant's choices in the two scenes
    (participants who chose a level in both). It is about 0 when people do not care or all prefer the same level, and
    about 1 when they hold stable, opposite preferences. It must be at least `heterogeneity_min` (0.30).
-4. **Ranked.** Among the remaining properties, importance (the mean rating rescaled to 0..1) × H ranks them, and the top
+4. **Ranked.** Among the remaining properties, importance (the share of participants to whom it matters) × H ranks them, and the top
    `select_n` (4) are selected; fewer if fewer qualify. A bootstrap over participants gives each property's
    probability of being selected, reported next to the choice.
 
 Every property gets a status: `selected`, `eligible, below cut-off`, `people agree: fix at low/high`, `categorical:
-settle at low/high` (for the palette: per alternative, as each alternative is its own comparison with the
-standard palette) or `not noticed`.
+settle at low/high` or `not noticed`.
 
 **Error rates and sample size.** `simulate.py` builds populations with properties of three kinds (consensus, two
 stable user types, indifference), indifferent responders, a redundant pair and false alarms, and computes the right
@@ -438,13 +424,13 @@ answer from a large virtual population. Across 80 simulated studies per size, ea
 
 | Usable participants | Picked a wrong property | Clearly wrong (far from every cut-off) | Missed a right one | Exactly right |
 |---|---|---|---|---|
-| 300 | 30% | 11% | 11% | 60% |
-| 450 | 25% | 6% | 21% | 56% |
-| 600 | 20% | 4% | 11% | 71% |
-| 800 | 20% | 4% | 10% | 72% |
-| 1000 | 28% | 5% | 12% | 60% |
+| 300 | 35% | 11% | 22% | 48% |
+| 450 | 18% | 4% | 9% | 74% |
+| 600 | 28% | 10% | 10% | 65% |
+| 800 | 22% | 1% | 11% | 69% |
+| 1000 | 18% | 2% | 11% | 71% |
 
-The errors level off at about 600 usable participants; what remains are properties close to a cut-off. Fix the
+The errors level off at about 450 usable participants (600 is the target, as a margin); what remains are properties close to a cut-off. Fix the
 thresholds on the pilot (under its own `study_id`), then pre-register the rule, these error rates and N.
 
 ### Configuration
@@ -452,7 +438,7 @@ Settings are read from `config`, secrets from `secret`; create them from `defaul
 there is no `config`, `default.config` is used).
 * `path_data`, `files_heroku`, `download_data`: where the data is (and, with MongoDB, whether to export it first;
   needs `mongoexport` and `mongodb_uri` in `secret`).
-* `design_seed`: the seed of the participant plans. `rating_scale_points` (7): the scale of the importance ratings.
+* `design_seed`: the seed of the participant plans. `rating_scale_points` (7): the scale of "how much does the difference matter" in the A/B pairs.
 * `ab_tunable_per_participant` (6), `ab_scenes_per_property` (2), `ab_categorical_per_participant` (2),
   `ab_catch_pairs` (2), `ab_no_display`, `ab_collect_ratings` (the three per-clip ratings; off), `comprehension`,
   `questionnaires`: the parts of the study.
@@ -462,7 +448,7 @@ there is no `config`, `default.config` is used).
 * `colour_properties_without_cvd`: leave participants with a colour vision deficiency out of the main results of
   `colour_dependent` properties (they are still compared in `subgroups.csv`).
 * Exclusions: `exclude_debug`, `exclude_unfinished`, `exclude_incomplete` (a finished record must hold the consent,
-  every importance rating and every A/B pair), `attention_max_wrong`, `min_median_rating_rt_ms`, `max_catch_noticed` (off),
+  every importance answer and every A/B pair), `attention_max_wrong`, `min_median_rating_rt_ms`, `max_catch_noticed` (off),
   `max_hidden_ab_share`, and `exclude_duplicate_ip` (keep only the first participant from each IP address, as in
   [Bazilinskyy et al., 2022](https://doi.org/10.54941/ahfe1002444); only a session that ended, finished or stopped by
   the attention checks, counts as first, so a participant who reloads the page and finishes under a new code is kept).

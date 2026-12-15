@@ -28,9 +28,9 @@ def records_from(documents, config):
 
 
 def test_rating_orders_are_latin_squares():
-    orders = np.array(rating_orders(17, np.random.default_rng(0)))
+    orders = np.array(rating_orders(14, np.random.default_rng(0)))
     for lines in (orders, orders.T):      # every property once per participant and once per position
-        assert all(sorted(line) == list(range(17)) for line in lines)
+        assert all(sorted(line) == list(range(14)) for line in lines)
 
 
 def test_screened_out_properties_are_not_shown(config, design):
@@ -180,15 +180,11 @@ def test_subgroups_find_colour_vision_and_criticality_effects(config, design):
         rows = sub[(sub["property"] == prop) & (sub["factor"] == "criticality")].set_index("group")
         assert rows.loc["high", "prefer_high_share"] > rows.loc["low", "prefer_high_share"]
         assert rows["p_prefer_high_differs"].iloc[0] < 0.05
-    # people with a colour vision deficiency are left out of the colour properties' main results,
-    # except where the property keeps them (the palette: its Okabe-Ito alternative is for them)
+    # people with a colour vision deficiency are left out of the colour properties' main results
     cvd = {r["pid"] for r in records if r["demographics"].get("colour_vision_deficiency") == "Yes"}
     kept = set(result["participants"].query("not excluded")["pid"])
-    keeps = {p["id"] for p in load_properties(config) if p.get("keep_colour_vision_deficiency")}
-    assert keeps == {"palette_id"}
     for prop in COLOUR_DEPENDENT:
-        people = kept if prop in keeps else kept - cvd
-        counted = sum(1 for r in records if r["pid"] in people for p in r["ab"]
+        counted = sum(1 for r in records if r["pid"] in kept - cvd for p in r["ab"]
                       if p["property"] == prop and not p["catch"])
         assert result["summary"].loc[prop, "ab_n"] == counted
 
@@ -471,9 +467,13 @@ def test_simulated_sessions_follow_their_logged_plan(config, design):
     assert plan_mismatches(records[0])
 
 
-def test_palette_is_reported_per_alternative(config, design):
+def test_property_with_several_high_levels_is_reported_per_alternative(config):
+    # the palette is screened out of the study, but is the property with several high levels
+    properties = [p | {"screened_in": True} for p in load_properties(config, screened_only=False)
+                  if p["screened_in"] or p["id"] == "palette_id"]
+    design = build_design(config, properties, load_scenes(config))
     documents, _ = simulate(design, n=300, seed=18, config=config)
-    summary = analyse(records_from(documents, config), load_properties(config), config)["summary"]
+    summary = analyse(records_from(documents, config), properties, config)["summary"]
     by_variant = summary.loc["palette_id", "majority_by_variant"]
     assert all(v in by_variant for v in ("okabe_ito", "minimalist_hud", "high_saliency"))
     assert summary.loc["path_width", "majority_by_variant"] == ""

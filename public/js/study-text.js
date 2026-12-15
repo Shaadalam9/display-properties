@@ -6,8 +6,8 @@ var STUDY_TEXT = {
         '<h1>Welcome</h1>' +
         '<p>Thank you for taking part.</p>' +
         '<p>In this study you will watch short videos of real traffic. Each video shows the view through the front ' +
-        'window of a car. We have added a display on top of the videos, like one that a car that drives itself ' +
-        'could show the people inside it.</p>' +
+        'window of a car. We have added a display on top of the videos, like one that a self-driving car could ' +
+        'show to the people inside it.</p>' +
         '<p><strong>Throughout the whole study, imagine that you are sitting in this car as a passenger and that ' +
         'the car drives itself.</strong> You do not drive. The display tells you what the car is doing and why. ' +
         'You will tell us which parts of such a display matter to you.</p>' +
@@ -31,12 +31,12 @@ var STUDY_TEXT = {
         '<p><strong>Eye tracking.</strong> While you watch the videos, your webcam is used to estimate where on the ' +
         'screen you are looking. This runs only in your browser: <strong>no video or image from your camera is ' +
         'recorded or sent</strong>, only the estimated screen positions you looked at. You need a webcam to take ' +
-        'part. The camera is switched off when the last video is done.</p>' +
+        'part. The camera is switched off after the last video.</p>' +
         '<p><strong>Payment.</strong> You are paid through the crowdsourcing platform with the code shown at the end. ' +
         'If the study is ended early because of incorrect answers to the screening questions, you receive a ' +
         'partial payment.</p>' +
         '<p><strong>Your data.</strong> We record your answers, response times, age, gender, nationality, country of ' +
-        'residence, the country you have lived in the longest, driving experience, the type of browser and screen, ' +
+        'residence, the country you have lived in longest, driving experience, the type of browser and screen, ' +
         'and the screen positions you looked at while watching the videos. ' +
         '<strong>Colour vision</strong> is health data, so we ask about it only if you agree separately below; ' +
         'you can take part without it, and you may still choose "prefer not to say". We use it only to check ' +
@@ -71,37 +71,37 @@ var STUDY_TEXT = {
         '</ul>',
     consentQuestion: 'I am 18 years or older and agree to take part in this study as described above.',
     // explicit, separate consent for the one health-data item (GDPR special category, as the data steward asked)
-    healthConsentQuestion: 'I agree that you ask me about my colour vision and use my answer as described above. ' +
+    healthConsentQuestion: 'I agree to be asked about my colour vision and to the use of my answer as described above. ' +
         '(Optional: you can take part without agreeing.)',
     declined: '<h1>Thank you</h1><p>You chose not to take part. You may now close this tab.</p>',
     comprehensionIntro:
         '<h1>What happens next?</h1>' +
-        '<p>You will see a few short videos with the display. You sit in the car as a passenger and the car ' +
-        'drives itself. Each video lasts about 10 seconds and stops before the end.</p>' +
+        '<p>You will see a few short videos with the display. You are sitting in the car as a passenger, and the car ' +
+        'drives itself. Each video lasts 5 to 6 seconds and then stops.</p>' +
         '<p>After each video, choose what you think the car will do next. You can replay the video before you ' +
         'answer.</p>',
-    baselineIntro: 'You sit in this car as a passenger and the car drives itself. The coloured overlay is the ' +
-        'car\'s display. Watch the video (14 seconds; you can replay it).',
-    openQuestion: 'What would you want this display to show, or show differently?',
-    openHints: 'Tick everything that applies. These are only examples: anything else is welcome too.',
+    baselineIntro: 'You are sitting in this car as a passenger, and the car drives itself. The coloured shapes on ' +
+        'the video are the car\'s display. Please watch the video. It lasts 14 seconds and you can replay it.',
+    openQuestion: 'What should this display show, or show differently?',
+    openHints: 'Tick everything that applies. These are only examples; you can add your own ideas below.',
     openOptions: [
         ['path', 'Where the car is going to drive'],
-        ['next_action', 'What the car will do next (for example turn, stop, change lane)'],
+        ['next_action', 'What the car will do next (for example turn, stop or change lane)'],
         ['why', 'Why the car slows down, stops or turns'],
         ['road_users', 'Which pedestrians and vehicles the car has seen'],
         ['danger', 'Which road users could become dangerous'],
         ['confidence', 'How sure the car is about what it sees and plans'],
         ['speed', 'The car\'s speed and speed limit'],
         ['distance', 'Distances to other road users'],
-        ['less', 'Less: the display shows too much'],
+        ['less', 'Less information: the display shows too much'],
         ['other', 'Something else (please describe below)']
     ],
     openText: 'In your own words: what should the display show, or show differently? ' +
         '(Please do not include your name or other details that could identify you.)',
     wantedIntro:
         '<h1>What do you want to see?</h1>' +
-        '<p>You sit in a car that drives itself. For each kind of information, tell us whether you would want the ' +
-        'car\'s display to show it.</p>',
+        '<p>Imagine again that you are sitting in a car that drives itself. Would you want the car\'s display to show ' +
+        'the following information?</p>',
     wantedItems: [
         ['path', 'Where the car is going to drive'],
         ['next_action', 'What the car will do next'],
@@ -112,22 +112,27 @@ var STUDY_TEXT = {
         ['confidence', 'How sure the car is'],
         ['speed', 'Speed and speed limit'],
         ['traffic_signs', 'Traffic lights and signs the car has seen'],
-        ['route', 'The route and time to arrival']
+        ['route', 'The route and the arrival time']
     ],
     wantedLevels: [['no', 'No'], ['maybe', 'Maybe'], ['yes', 'Yes'], ['always', 'Yes, all the time']],
     importanceIntro:
-        '<h1>Part 1: what is important to you</h1>' +
-        '<p>Next you will see the parts of the display one by one, one per page.</p>' +
-        '<p>You still sit in the car as a passenger. For each part, say how important it is for you to understand ' +
-        'what the car is doing and why.</p>' +
-        '<p>Each page has a short example video (5 seconds, it repeats and you can replay it). It shows the same moment ' +
-        'in different versions, side by side. Rate how important this part of the display is, not which version you ' +
-        'like better. Please use the whole scale: some parts may matter much more to you than others.</p>',
+        '<h1>Part 1: what matters to you</h1>' +
+        '<p>Next you will see features of the display, one per page. A feature is something the display shows, or the ' +
+        'way it is drawn.</p>' +
+        '<p>Each page has a short video that shows the same moment twice, side by side, with two versions of the ' +
+        'feature. The video lasts 5 seconds and repeats.</p>' +
+        '<p>Imagine that you are sitting in this car as a passenger. For each feature, tell us whether it matters to you ' +
+        'which version the car shows. Answer <strong>Yes</strong> if you care which one you get, and ' +
+        '<strong>No</strong> if both are fine for you. There are no right or wrong answers.</p>',
+    // Task A question: yes/no instead of a 1-7 importance scale (Shadab, 2026-12-15)
+    mattersTitle: 'Does this matter to you?',
+    mattersQuestion: 'Imagine that you are sitting in this car. Does it matter to you which of these two versions the car shows?',
+    mattersAnswers: [['1', 'Yes, it matters'], ['0', 'No, both are fine']],
     abIntro:
         '<h1>Part 2: comparing videos</h1>' +
-        '<p>Next you will see pairs of videos, A and B, of the same situation. In both, you sit in the car as a ' +
-        'passenger and the car drives itself.</p>' +
-        '<p>The displays in the two videos may differ in one property. Each video is 14 seconds long and repeats; ' +
+        '<p>Next you will see pairs of videos, A and B, of the same situation. In both, you are sitting in the car as a ' +
+        'passenger, and the car drives itself.</p>' +
+        '<p>The displays in the two videos may differ in one feature. Each video is 14 seconds long and repeats; ' +
         'you can also replay both from the start. Watch both, then answer the questions below them.</p>',
     finalComment: 'Is there anything else you would like to tell us about the display? (optional; please do not ' +
         'include your name or other details that could identify you)',
@@ -135,11 +140,11 @@ var STUDY_TEXT = {
     mobile: 'This study cannot be completed on a phone or tablet. Please open the link on a computer.',
     noCamera: 'This study needs a webcam, and none was found. Please open the link on a computer with a webcam.',
     cameraFailed: 'The camera could not be started, so the study cannot continue. This happens when the camera is ' +
-        'used by another program or when the browser was not allowed to use it. You may close this tab.',
+        'being used by another program, or when the browser is not allowed to use it. You may close this tab.',
     cameraIntro:
         '<h1>Camera</h1>' +
         '<p>Next, your browser will ask whether this page may use your camera. Please click <strong>Allow</strong>.</p>' +
-        '<p>The camera is only used to estimate where on the screen you look while you watch the videos. ' +
+        '<p>The camera is only used to estimate where on the screen you are looking while you watch the videos. ' +
         'No video or image is recorded or sent. If you do not allow the camera, you cannot take part.</p>',
     cameraPosition:
         '<p>Position your head so that your face is in the box and the box turns <strong>green</strong>. ' +

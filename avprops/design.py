@@ -23,13 +23,15 @@ def rating_orders(n_items: int, rng: np.random.Generator) -> list[list[int]]:
 def ab_scenes(properties: list[dict[str, Any]], scenes: list[dict[str, Any]],
               checked: dict[str, dict[str, dict]] | None) -> dict[str, list[str]]:
     """Scenes in which each property's A/B pair visibly differs, from render_stimuli.py
-    --check. Without a check every scene is allowed."""
+    --check. Without a check every scene is allowed. A property's ``exclude_scenes`` (checked
+    by eye: the pair differs, but not in a way a viewer can judge there) are left out."""
     scene_ids = [s["id"] for s in scenes]
     if not checked:
-        return {p["id"]: scene_ids for p in properties}
+        return {p["id"]: [s for s in scene_ids if s not in p.get("exclude_scenes", ())] for p in properties}
     allowed = {}
     for p in properties:
-        ok = [s for s in scene_ids if checked.get(s, {}).get(p["id"], {}).get("ok")]
+        ok = [s for s in scene_ids if checked.get(s, {}).get(p["id"], {}).get("ok")
+              and s not in p.get("exclude_scenes", ())]
         if not ok:
             raise ValueError(f"{p['id']}: its low and high clips differ too little in every checked scene; "
                              "add a scene that has what it acts on, or screen it out")
@@ -293,7 +295,7 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
         "scenes": [{"id": s["id"], "name": s["name"], "country": s.get("country", ""),
                     "criticality": s.get("criticality", "")} for s in scenes],
         "baseline_scene": config["baseline_scene"],
-        "importance": {"scale_points": int(config["rating_scale_points"])},
+        "importance": {"answers": ["no", "yes"]},  # stored as rating 0 / 1
         "ab": {
             # each participant compares some tunable properties, each in scenes_per_property
             # different scenes (the agreement between a participant's answers gives the

@@ -128,7 +128,7 @@ app.use('/webgazer', express.static(path.join(ROOT, 'node_modules', 'webgazer', 
                                     } }));
 // clips are cached by the browser, so a pair shown again (the repeats) is not downloaded twice;
 // express.static answers range requests, which video players use to stream
-app.use('/stimuli', express.static(path.join(PUBLIC, 'stimuli'), { index: false, maxAge: '1d', immutable: true }));
+app.use('/stimuli', express.static(path.join(PUBLIC, 'stimuli'), { index: false, maxAge: '1d' }));
 app.use(express.static(PUBLIC, { index: false }));
 
 // --- ROUTING

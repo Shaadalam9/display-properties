@@ -64,7 +64,7 @@ def test_live_session_matches_its_plan(tmp_path):
     data = tmp_path / "entries.jsonl"
     with server(data) as url:
         screens = run_session(url, "livecheck")
-    assert screens.count("rating") == 17 and screens.count("pair") == 17
+    assert screens.count("rating") == 14 and screens.count("pair") == 17
     record = record_from(data)
     assert_complete(record)
     assert record["server_sessions"] == 1 and record["server_minutes"] is not None

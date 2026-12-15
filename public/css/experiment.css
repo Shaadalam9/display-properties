@@ -55,3 +55,7 @@ button.replay:hover { background: #e8e8e8; }
 table.wanted-info { margin: 0 auto 16px; border-collapse: collapse; text-align: left; }
 table.wanted-info th, table.wanted-info td { padding: 6px 12px; border-bottom: 1px solid #ddd; }
 table.wanted-info td:not(:first-child), table.wanted-info th { text-align: center; }
+
+/* the yes/no answers of Part 1 */
+.rate-property .scale { gap: 36px; }
+.rate-property .scale label { font-size: 16px; cursor: pointer; }

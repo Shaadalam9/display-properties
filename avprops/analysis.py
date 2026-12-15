@@ -5,11 +5,12 @@ The steps mirror the study design:
 
 1. Exclusions: debug sessions, other studies, unfinished sessions, finished records that
    lack trials, later sessions from an address whose earlier session ended, too many wrong
-   attention answers, implausibly fast importance ratings, A/B pairs answered with the tab hidden
+   attention answers, implausibly fast importance answers, A/B pairs answered with the tab hidden
    too often. The analysis stops when the kept participants saw different versions of the
    design, unless ``design_versions`` names the version(s) to analyse.
-2. Task A (importance): each participant rates every property once (1-7); the property's
-   rating is the mean over participants with a bootstrap CI.
+2. Task A (importance): each participant says once per property whether it matters to them
+   which version the car shows (yes 1, no 0); the property's importance (``rating``) is the share of
+   yes over participants with a bootstrap CI.
 3. Task B (A/B pairs): each participant compares some properties, each in two scenes, with a
    graded answer (A clearly .. no preference .. B clearly). Per property: the share who noticed
    the difference minus the false-alarm rate (noticing in catch pairs of two identical clips);
@@ -20,7 +21,7 @@ The steps mirror the study design:
 4. Selection: only continuous and ordinal properties can be tuned, so only they are eligible;
    categorical ones are settled by the majority preference. Among the eligible properties that
    are noticed (``noticed_min_share`` after the false-alarm correction) and on which people
-   differ (H at least ``heterogeneity_min``), the score importance x H ranks them (importance = the mean rating on 0..1) and the top ``select_n`` are selected. A
+   differ (H at least ``heterogeneity_min``), the score importance x H ranks them (importance = the share of yes) and the top ``select_n`` are selected. A
    bootstrap over participants gives each property's probability of being selected.
 
 Alongside the selection:
@@ -201,7 +202,7 @@ def questionnaire_scores(rec: dict, questionnaires: list[dict]) -> dict[str, flo
 
 
 def rating_individual(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
-    """Participants x properties matrix of the importance ratings, NaN where not rated."""
+    """Participants x properties matrix of the importance answers (1 yes, 0 no), NaN where not answered."""
     rows = {}
     for rec in records:
         given = {t["property"]: float(t["rating"]) for t in rec.get("importance", [])}
@@ -210,7 +211,7 @@ def rating_individual(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
 
 
 def rating_summary(individual: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
-    """Mean importance rating per property with a bootstrap CI over participants, and its rank."""
+    """Share of yes per property with a bootstrap CI over participants, and its rank."""
     rng = np.random.default_rng(seed)
     values = individual.to_numpy(dtype=float)
     n = len(values)
@@ -482,9 +483,8 @@ def subgroup_summary(records: list[dict], properties: list[dict], scenes: list[d
 def _selection(rating: pd.Series, noticed: pd.Series, heterogeneity: pd.Series, tunable: set[str],
                config: dict) -> tuple[list[str], pd.Series]:
     """The selected properties and every property's score (importance x H; NaN if ineligible).
-    Importance is the mean rating rescaled from 1..points to 0..1."""
-    importance = ((rating - 1) / (int(config["rating_scale_points"]) - 1)).clip(0, 1)
-    score = importance * heterogeneity.clip(lower=0).fillna(0)
+    Importance is the share of participants to whom it matters."""
+    score = rating * heterogeneity.clip(lower=0).fillna(0)
     eligible = [p for p in rating.index if p in tunable and noticed.get(p, np.nan) >= config["noticed_min_share"]
                 and heterogeneity.get(p, np.nan) >= config.get("heterogeneity_min", 0.0)]
     score = score.where(score.index.isin(eligible))

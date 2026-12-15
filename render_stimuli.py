@@ -210,35 +210,28 @@ def reencode(root: Path, workers: int = 4) -> None:
                 print(f"{k}/{len(clips)} clips re-encoded", flush=True)
 
 
-def build_previews(properties: list[dict], checked: dict, scenes: list[dict]) -> list[str]:
+def build_previews(properties: list[dict], checked: dict) -> list[str]:
     """A 5 s looping example per property for the importance pages: its low and high clip
-    side by side (2 x 2 for a property with three variants), from the scene where the pair
-    differs most. Uses the rendered clips, so run it after rendering."""
-    by_id = {s["id"]: s for s in scenes}
-
-    def after_event(scene_id: str, length: float = 5.0) -> float:
-        """1.5 s before the event ends, in seconds of the stimulus, if the rest fits."""
-        s = by_id[scene_id]
-        return max(0.0, min(s["event_s"][1] - s["start_s"] - 1.5, s["duration_s"] - length))
-
+    side by side (2 x 2 for a property with three variants), from the property's ``example``
+    (scene and start second, chosen by eye), else from the scene where the pair differs most.
+    Uses the rendered clips, so run it after rendering."""
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     made = []
     for prop in properties:
-        scored = [(v[prop["id"]]["changed"], scene) for scene, v in checked.items()
-                  if v.get(prop["id"], {}).get("ok")]
-        if not scored:
-            print(f"{prop['id']}: no scene where it visibly differs; no preview")
-            continue
-        scene = max(scored)[1]
+        example = prop.get("example")
+        if example is None:
+            scored = [(v[prop["id"]]["changed"], scene) for scene, v in checked.items()
+                      if v.get(prop["id"], {}).get("ok")]
+            if not scored:
+                print(f"{prop['id']}: no scene where it visibly differs; no preview")
+                continue
+            example = {"scene": max(scored)[1], "start_s": 5.0}
+        scene, start = example["scene"], float(example["start_s"])
         files = [f"{prop['id']}_low"] + [f"{prop['id']}_{suffix}" for suffix in high_levels(prop)]
         paths = [PROJECT_ROOT / "public" / "stimuli" / scene / f"{f}.mp4" for f in files]
         if not all(p.exists() for p in paths):
             print(f"{prop['id']}: clips of {scene} not rendered yet; no preview")
             continue
-        # timing properties differ where the display is not needed: show it switching off after the
-        # event (low) while it stays on (high); the rest differ during the event
-        start = after_event(scene) if any(k in prop["render"]["low"] or k in next(iter(high_levels(prop).values()))
-                           for k in TIMING_KEYS) else 5.0
         inputs = []
         for path in paths:
             inputs += ["-ss", f"{start}", "-t", "5", "-i", str(path)]
@@ -291,7 +284,7 @@ def main() -> None:
     check_path = PROJECT_ROOT / "study" / "stimulus_check.json"
     checked = json.loads(check_path.read_text()) if check_path.exists() else {}
     if args.previews:
-        build_previews(props, checked, load_scenes(config))
+        build_previews(props, checked)
         return
     for scene in scenes:
         geometry = geometry_for(scene)

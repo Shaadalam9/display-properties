@@ -3,7 +3,7 @@
     uv run python simulate.py --n 150
     uv run python analysis.py --data data/simulated/entries.jsonl --out _output/simulated
 
-Each property gets a true importance (drives the importance ratings, also those of the pairs), a
+Each property gets a true importance (drives the yes/no answers on importance, and how much the pairs matter), a
 probability of being noticed, and a preference structure of one of three kinds:
 
 * consensus: nearly everyone leans the same way;
@@ -14,7 +14,7 @@ A participant's answer in a scene is their own lean on the property plus noise f
 scene, cut into the graded scale (-2 .. 2 towards the high level). Some participants are
 indifferent responders who answer around "no preference" whatever they see, two properties
 share each participant's lean (a redundant pair), and catch pairs of two identical clips draw
-false alarms. The truth (noticing after false alarms, expected importance rating, heterogeneity H and
+false alarms. The truth (noticing after false alarms, expected share of yes, heterogeneity H and
 the properties the rule should select) is computed from a large virtual population, so a
 simulated study's selection can be compared with it (``true_selection``). The output has the
 shape the server stores (``{"data": [jsPsych rows]}`` per line); the truth is written to
@@ -34,14 +34,14 @@ from avprops.design import expand_plan
 RATING_KEYS = ("understanding", "safety", "load")
 
 
-TRUST_MODERATED = {"show_when": -1.2, "explanation_detail": -1.0, "highlight_scope": -0.8}
+TRUST_MODERATED = {"explanation_detail": -1.0, "highlight_scope": -0.8}
 """Log-odds change in choosing the high level per unit of standardised trust: lower-trust
 people prefer more information (Hartwich et al. 2021). Used to check the analysis finds it."""
 
 HIGH_CRITICALITY_EFFECT = {"explanation_detail": 1.5}
 """Log-odds change in choosing the high level in high- vs low-criticality scenes."""
 
-COLOUR_DEPENDENT = ("path_uncertainty", "class_colours", "palette_id")
+COLOUR_DEPENDENT = ("class_colours",)
 CVD_NOTICE_FACTOR = 0.3  # people with a colour vision deficiency notice colour-only changes this much as often
 COUNTRIES = ("US", "EG", "NL", "IN")
 SCENE_NOISE = 0.6          # sd of a participant's answer from scene to scene, on the latent scale
@@ -65,12 +65,12 @@ def person_lean(rng: np.random.Generator, truth_p: dict) -> float:
     return 0.0
 
 
-RATING_BIAS = 0.7  # how much people differ in how high they rate everything (sd, scale points)
+RATING_BIAS = 0.7  # how much people differ in how readily they say that something matters (sd)
 
 
-def rate(rng: np.random.Generator, utility: float, bias: float, points: int) -> int:
-    """One importance rating, 1..points; people tend to rate above the middle."""
-    return int(np.clip(round((points + 1) / 2 + 0.5 + utility + bias + rng.normal(0, 0.7)), 1, points))
+def rate(rng: np.random.Generator, utility: float, bias: float) -> int:
+    """Does it matter which version is shown? 1 yes, 0 no; people tend to say yes."""
+    return int(0.5 + utility + bias + rng.normal(0, 0.7) > 0)
 
 
 def answer(rng: np.random.Generator, lean: float, noticed: bool, indifferent: bool) -> int:
@@ -99,16 +99,15 @@ def make_truth(props: list[str], rng: np.random.Generator) -> dict:
 
 def population_truth(design: dict, truth: dict, config: dict, rng: np.random.Generator, n: int = 4000) -> None:
     """Add to the truth what a study of infinite size would find: noticing after false alarms,
-    the expected importance rating and H; and the properties the rule should select."""
+    the expected share of yes and H; and the properties the rule should select."""
     props = [p["id"] for p in design["properties"]]
     kind_of = {p["id"]: p.get("type") for p in design["properties"]}
     shared = truth["_global"]["redundant"]
-    points = design["importance"]["scale_points"]
     rating_sum = {p: 0 for p in props}
     for _ in range(n):
         bias = rng.normal(0, RATING_BIAS)
         for p in props:
-            rating_sum[p] += rate(rng, truth[p]["importance"] + rng.normal(0, 0.7), bias, points)
+            rating_sum[p] += rate(rng, truth[p]["importance"] + rng.normal(0, 0.7), bias)
     scene_meta = {s["id"]: s for s in design["scenes"]}
     for p in props:
         # the same answer model as in simulate(): own lean, trust effect, and the effect of risky
@@ -208,7 +207,7 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
             rt=20000, hidden=False)
         bias = rng.normal(0, RATING_BIAS)
         for k, p in enumerate(plan["ratings"]):
-            add("importance", index=k, property=p, rating=rate(rng, utility[p], bias, design["importance"]["scale_points"]),
+            add("importance", index=k, property=p, rating=rate(rng, utility[p], bias),
                 rt=int(rng.integers(2500, 12000)), hidden=False)
 
         indifferent = bool(rng.random() < truth["_global"]["indifferent_share"])

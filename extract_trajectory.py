@@ -28,7 +28,7 @@ def main() -> None:
         if clip in done:
             continue
         done.add(clip)
-        pose = driven_path(clip, PROJECT_ROOT / scene["geometry"])
+        pose = driven_path(clip, PROJECT_ROOT / scene["geometry"], heading_smooth_s=scene.get("heading_smooth_s"))
         out = trajectory_file(clip)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(pose), encoding="utf-8")

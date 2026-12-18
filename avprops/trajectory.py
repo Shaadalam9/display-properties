@@ -108,9 +108,14 @@ def _smooth(values: np.ndarray, window: int) -> np.ndarray:
     return np.convolve(np.pad(values, (window // 2, window - 1 - window // 2), mode="edge"), kernel, mode="valid")
 
 
-def driven_path(clip: Path, geometry_file: Path, smooth_s: float = 0.5) -> dict[str, Any]:
+def driven_path(clip: Path, geometry_file: Path, smooth_s: float = 0.5,
+                heading_smooth_s: float | None = None) -> dict[str, Any]:
     """The car's pose per frame (x right, d forward, heading psi; metres and radians, from the
-    first frame) from the footage, with the heading changes it was built from."""
+    first frame) from the footage, with the heading changes it was built from.
+    ``heading_smooth_s`` (a scene setting) averages the heading changes over that many seconds
+    instead: for a clip on a straight road whose path sways with short spikes of the measured
+    heading (traffic crossing the middle of the picture; Cairo, Shadab 2026-12-19). A mean keeps
+    the total turn, a median did not."""
     with gzip.open(geometry_file, "rt") as fh:
         rows = [json.loads(line) for line in fh]
     header, frames = rows[0], [r for r in rows[1:] if r.get("type", "frame") == "frame"]
@@ -125,7 +130,11 @@ def driven_path(clip: Path, geometry_file: Path, smooth_s: float = 0.5) -> dict[
     # a car that stands still does not turn: whatever sideways flow there is then comes from
     # traffic passing in front of it
     moving = _smooth(ds, window) * fps > 0.5
-    dpsi = _smooth(np.where(moving, dpsi, 0.0), window)
+    dpsi = np.where(moving, dpsi, 0.0)
+    if heading_smooth_s:
+        dpsi = _smooth(dpsi, max(1, int(round(heading_smooth_s * fps))))
+    else:
+        dpsi = _smooth(dpsi, window)
     ds = _smooth(ds, max(1, window // 2))
     psi = np.cumsum(dpsi)
     x = np.cumsum(ds * np.sin(psi))

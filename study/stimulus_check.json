@@ -1,19 +1,19 @@
 {
  "pedestrian_crossing": {
   "trajectory_alpha": {
-   "changed": 0.0212,
+   "changed": 0.02121,
    "ok": true
   },
   "path_width": {
-   "changed": 0.02766,
+   "changed": 0.0276,
    "ok": true
   },
   "path_length": {
-   "changed": 0.01096,
+   "changed": 0.01094,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00383,
+   "changed": 0.00385,
    "ok": true
   },
   "path_uncertainty": {
@@ -21,35 +21,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.03211,
+   "changed": 0.03214,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.01877,
+   "changed": 0.04612,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.01835,
+   "changed": 0.02622,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.02144,
+   "changed": 0.05175,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.03153,
+   "changed": 0.04107,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00182,
+   "changed": 0.00194,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00733,
+   "changed": 0.01067,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.04405,
+   "changed": 0.04406,
    "ok": true
   },
   "show_when": {
@@ -57,11 +57,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.01048,
+   "changed": 0.01059,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.66036,
+   "changed": 0.63374,
    "ok": true
   },
   "palette_id": {
@@ -71,7 +71,7 @@
  },
  "braking_in_traffic": {
   "trajectory_alpha": {
-   "changed": 0.02515,
+   "changed": 0.02514,
    "ok": true
   },
   "path_width": {
@@ -79,7 +79,7 @@
    "ok": true
   },
   "path_length": {
-   "changed": 0.00892,
+   "changed": 0.00893,
    "ok": true
   },
   "path_style": {
@@ -91,35 +91,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.02693,
+   "changed": 0.02689,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.08126,
+   "changed": 0.11448,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.03015,
+   "changed": 0.03243,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.08389,
+   "changed": 0.11862,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.11736,
+   "changed": 0.12051,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00101,
+   "changed": 0.00015,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00526,
+   "changed": 0.0062,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.04989,
+   "changed": 0.04982,
    "ok": true
   },
   "show_when": {
@@ -127,11 +127,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.01244,
+   "changed": 0.01242,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.7239,
+   "changed": 0.68256,
    "ok": true
   },
   "palette_id": {
@@ -141,7 +141,7 @@
  },
  "unexpected_obstacle": {
   "trajectory_alpha": {
-   "changed": 0.02226,
+   "changed": 0.02227,
    "ok": true
   },
   "path_width": {
@@ -149,11 +149,11 @@
    "ok": true
   },
   "path_length": {
-   "changed": 0.00945,
+   "changed": 0.00944,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00398,
+   "changed": 0.00399,
    "ok": true
   },
   "path_uncertainty": {
@@ -161,35 +161,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.02113,
+   "changed": 0.02109,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.03868,
+   "changed": 0.07828,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.03633,
+   "changed": 0.03869,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.04182,
+   "changed": 0.08378,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.07912,
+   "changed": 0.08315,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00097,
+   "changed": 0.00081,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00381,
+   "changed": 0.0047,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.03953,
+   "changed": 0.03948,
    "ok": true
   },
   "show_when": {
@@ -197,11 +197,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00951,
+   "changed": 0.00966,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.59911,
+   "changed": 0.55461,
    "ok": true
   },
   "palette_id": {
@@ -219,11 +219,11 @@
    "ok": true
   },
   "path_length": {
-   "changed": 0.00792,
+   "changed": 0.00794,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00402,
+   "changed": 0.00401,
    "ok": true
   },
   "path_uncertainty": {
@@ -235,7 +235,7 @@
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.0,
+   "changed": 0.00087,
    "ok": false
   },
   "highlight_scope": {
@@ -243,7 +243,7 @@
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.0,
+   "changed": 0.00123,
    "ok": false
   },
   "class_colours": {
@@ -259,7 +259,7 @@
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.02982,
+   "changed": 0.02985,
    "ok": true
   },
   "show_when": {
@@ -267,11 +267,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00836,
+   "changed": 0.00833,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.39798,
+   "changed": 0.39544,
    "ok": true
   },
   "palette_id": {
@@ -289,7 +289,7 @@
    "ok": true
   },
   "path_length": {
-   "changed": 0.00647,
+   "changed": 0.00649,
    "ok": true
   },
   "path_style": {
@@ -301,35 +301,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.03176,
+   "changed": 0.03177,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.22218,
+   "changed": 0.23326,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00962,
+   "changed": 0.01071,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.22935,
+   "changed": 0.24185,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.24077,
+   "changed": 0.24201,
    "ok": true
   },
   "marker_size": {
-   "changed": 4e-05,
+   "changed": 6e-05,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00324,
+   "changed": 0.00351,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.06006,
+   "changed": 0.06009,
    "ok": true
   },
   "show_when": {
@@ -337,11 +337,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.01056,
+   "changed": 0.01044,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.36153,
+   "changed": 0.34828,
    "ok": true
   },
   "palette_id": {
@@ -351,19 +351,19 @@
  },
  "valencia_calm": {
   "trajectory_alpha": {
-   "changed": 0.02947,
+   "changed": 0.02948,
    "ok": true
   },
   "path_width": {
-   "changed": 0.03768,
+   "changed": 0.03782,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00784,
+   "changed": 0.00781,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00492,
+   "changed": 0.00487,
    "ok": true
   },
   "path_uncertainty": {
@@ -371,19 +371,19 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01804,
+   "changed": 0.01794,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00012,
+   "changed": 0.00042,
    "ok": false
   },
   "highlight_scope": {
-   "changed": 0.00041,
+   "changed": 0.00043,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.00016,
+   "changed": 0.00074,
    "ok": false
   },
   "class_colours": {
@@ -391,15 +391,15 @@
    "ok": false
   },
   "marker_size": {
-   "changed": 0.00017,
+   "changed": 0.00018,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00017,
+   "changed": 0.0002,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03248,
+   "changed": 0.03243,
    "ok": true
   },
   "show_when": {
@@ -407,11 +407,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00854,
+   "changed": 0.00846,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.46417,
+   "changed": 0.4638,
    "ok": true
   },
   "palette_id": {
@@ -421,19 +421,19 @@
  },
  "valencia_risky": {
   "trajectory_alpha": {
-   "changed": 0.02888,
+   "changed": 0.02887,
    "ok": true
   },
   "path_width": {
-   "changed": 0.03788,
+   "changed": 0.03793,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00816,
+   "changed": 0.0082,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00473,
+   "changed": 0.00472,
    "ok": true
   },
   "path_uncertainty": {
@@ -445,23 +445,23 @@
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.03173,
+   "changed": 0.03733,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.0037,
+   "changed": 0.00444,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.03439,
+   "changed": 0.04064,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.0211,
+   "changed": 0.02268,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00567,
+   "changed": 0.00526,
    "ok": true
   },
   "predicted_paths": {
@@ -469,7 +469,7 @@
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.03102,
+   "changed": 0.03106,
    "ok": true
   },
   "show_when": {
@@ -477,11 +477,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00896,
+   "changed": 0.00895,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.45934,
+   "changed": 0.44929,
    "ok": true
   },
   "palette_id": {
@@ -491,7 +491,7 @@
  },
  "chicago_calm": {
   "trajectory_alpha": {
-   "changed": 0.00959,
+   "changed": 0.00961,
    "ok": true
   },
   "path_width": {
@@ -503,7 +503,7 @@
    "ok": true
   },
   "path_style": {
-   "changed": 0.00203,
+   "changed": 0.00202,
    "ok": true
   },
   "path_uncertainty": {
@@ -511,23 +511,23 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01787,
+   "changed": 0.0179,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00088,
-   "ok": false
+   "changed": 0.00726,
+   "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00219,
+   "changed": 0.00631,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.00114,
-   "ok": false
+   "changed": 0.00894,
+   "ok": true
   },
   "class_colours": {
-   "changed": 0.00237,
+   "changed": 0.00675,
    "ok": true
   },
   "marker_size": {
@@ -539,7 +539,7 @@
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.01741,
+   "changed": 0.01742,
    "ok": true
   },
   "show_when": {
@@ -547,11 +547,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00489,
+   "changed": 0.00499,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.25629,
+   "changed": 0.25498,
    "ok": true
   },
   "palette_id": {
@@ -561,19 +561,19 @@
  },
  "chicago_risky": {
   "trajectory_alpha": {
-   "changed": 0.00958,
+   "changed": 0.00959,
    "ok": true
   },
   "path_width": {
-   "changed": 0.01267,
+   "changed": 0.01264,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00759,
+   "changed": 0.0076,
    "ok": true
   },
   "path_style": {
-   "changed": 0.002,
+   "changed": 0.00202,
    "ok": true
   },
   "path_uncertainty": {
@@ -581,35 +581,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01819,
+   "changed": 0.0182,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.01111,
+   "changed": 0.01352,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00118,
-   "ok": false
+   "changed": 0.00211,
+   "ok": true
   },
   "highlight_style": {
-   "changed": 0.01217,
+   "changed": 0.01512,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.00775,
+   "changed": 0.00886,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00108,
+   "changed": 0.00096,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00282,
+   "changed": 0.00284,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.01825,
+   "changed": 0.01832,
    "ok": true
   },
   "show_when": {
@@ -617,11 +617,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00762,
+   "changed": 0.00754,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.34792,
+   "changed": 0.34569,
    "ok": true
   },
   "palette_id": {
@@ -631,11 +631,11 @@
  },
  "mexico_city_calm": {
   "trajectory_alpha": {
-   "changed": 0.02095,
+   "changed": 0.02094,
    "ok": true
   },
   "path_width": {
-   "changed": 0.02791,
+   "changed": 0.02793,
    "ok": true
   },
   "path_length": {
@@ -643,7 +643,7 @@
    "ok": true
   },
   "path_style": {
-   "changed": 0.0038,
+   "changed": 0.00379,
    "ok": true
   },
   "path_uncertainty": {
@@ -651,23 +651,23 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01769,
+   "changed": 0.01764,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.0,
+   "changed": 0.00144,
    "ok": false
   },
   "highlight_scope": {
-   "changed": 0.0012,
+   "changed": 0.00123,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.0,
+   "changed": 0.00177,
    "ok": false
   },
   "class_colours": {
-   "changed": 0.0016,
+   "changed": 0.00164,
    "ok": false
   },
   "marker_size": {
@@ -675,11 +675,11 @@
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00023,
+   "changed": 0.00024,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03088,
+   "changed": 0.03087,
    "ok": true
   },
   "show_when": {
@@ -687,11 +687,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00718,
+   "changed": 0.00715,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.45571,
+   "changed": 0.45135,
    "ok": true
   },
   "palette_id": {
@@ -709,7 +709,7 @@
    "ok": true
   },
   "path_length": {
-   "changed": 0.00775,
+   "changed": 0.00779,
    "ok": true
   },
   "path_style": {
@@ -725,31 +725,31 @@
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00017,
+   "changed": 0.00188,
    "ok": false
   },
   "highlight_scope": {
-   "changed": 0.00112,
+   "changed": 0.00117,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.00026,
-   "ok": false
+   "changed": 0.00249,
+   "ok": true
   },
   "class_colours": {
-   "changed": 0.00129,
+   "changed": 0.00132,
    "ok": false
   },
   "marker_size": {
-   "changed": 0.0001,
+   "changed": 0.0002,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 7e-05,
+   "changed": 6e-05,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03236,
+   "changed": 0.03237,
    "ok": true
   },
   "show_when": {
@@ -757,11 +757,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00822,
+   "changed": 0.00828,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.52939,
+   "changed": 0.5256,
    "ok": true
   },
   "palette_id": {
@@ -771,7 +771,7 @@
  },
  "jaipur_risky": {
   "trajectory_alpha": {
-   "changed": 0.02874,
+   "changed": 0.02871,
    "ok": true
   },
   "path_width": {
@@ -791,35 +791,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.02403,
+   "changed": 0.02401,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.11697,
+   "changed": 0.13439,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00363,
+   "changed": 0.00564,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.12329,
+   "changed": 0.14142,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.10002,
+   "changed": 0.11303,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00883,
+   "changed": 0.00488,
    "ok": true
   },
   "predicted_paths": {
-   "changed": 0.00906,
+   "changed": 0.0103,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.06409,
+   "changed": 0.0641,
    "ok": true
   },
   "show_when": {
@@ -827,11 +827,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.0115,
+   "changed": 0.01151,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.49593,
+   "changed": 0.4864,
    "ok": true
   },
   "palette_id": {
@@ -845,15 +845,15 @@
    "ok": true
   },
   "path_width": {
-   "changed": 0.01994,
+   "changed": 0.01995,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00608,
+   "changed": 0.00603,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00263,
+   "changed": 0.00262,
    "ok": true
   },
   "path_uncertainty": {
@@ -865,31 +865,31 @@
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.04272,
+   "changed": 0.06395,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.01447,
+   "changed": 0.02128,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.04712,
+   "changed": 0.06869,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.05778,
+   "changed": 0.06571,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00163,
+   "changed": 0.00027,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00117,
+   "changed": 0.00199,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.0286,
+   "changed": 0.02857,
    "ok": true
   },
   "show_when": {
@@ -897,11 +897,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00828,
+   "changed": 0.00838,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.36729,
+   "changed": 0.34713,
    "ok": true
   },
   "palette_id": {
@@ -911,19 +911,19 @@
  },
  "hanoi_risky": {
   "trajectory_alpha": {
-   "changed": 0.01102,
+   "changed": 0.00928,
    "ok": true
   },
   "path_width": {
-   "changed": 0.01461,
+   "changed": 0.01252,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00312,
-   "ok": true
+   "changed": 0.00139,
+   "ok": false
   },
   "path_style": {
-   "changed": 0.00188,
+   "changed": 0.00143,
    "ok": false
   },
   "path_uncertainty": {
@@ -931,35 +931,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.00846,
+   "changed": 0.00849,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.05912,
+   "changed": 0.12728,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00631,
+   "changed": 0.02351,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.06565,
+   "changed": 0.13437,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.04059,
+   "changed": 0.08323,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00532,
-   "ok": true
-  },
-  "predicted_paths": {
-   "changed": 0.00072,
+   "changed": 0.00058,
    "ok": false
   },
+  "predicted_paths": {
+   "changed": 0.00898,
+   "ok": true
+  },
   "explanation_detail": {
-   "changed": 0.0314,
+   "changed": 0.03145,
    "ok": true
   },
   "show_when": {
@@ -967,11 +967,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00673,
+   "changed": 0.00764,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.31332,
+   "changed": 0.27605,
    "ok": true
   },
   "palette_id": {
@@ -981,15 +981,15 @@
  },
  "kobe_calm": {
   "trajectory_alpha": {
-   "changed": 0.03318,
+   "changed": 0.03317,
    "ok": true
   },
   "path_width": {
-   "changed": 0.04226,
+   "changed": 0.04213,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00726,
+   "changed": 0.00725,
    "ok": true
   },
   "path_style": {
@@ -1001,35 +1001,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01763,
+   "changed": 0.01759,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00139,
-   "ok": false
+   "changed": 0.00415,
+   "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00222,
+   "changed": 0.00305,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.00201,
+   "changed": 0.00608,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.00424,
+   "changed": 0.00514,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00014,
+   "changed": 0.00016,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00014,
+   "changed": 0.00015,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.02985,
+   "changed": 0.0298,
    "ok": true
   },
   "show_when": {
@@ -1037,11 +1037,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00736,
+   "changed": 0.00738,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.42056,
+   "changed": 0.41632,
    "ok": true
   },
   "palette_id": {
@@ -1051,19 +1051,19 @@
  },
  "kobe_risky": {
   "trajectory_alpha": {
-   "changed": 0.03308,
+   "changed": 0.03268,
    "ok": true
   },
   "path_width": {
-   "changed": 0.04334,
+   "changed": 0.0428,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00777,
+   "changed": 0.00726,
    "ok": true
   },
   "path_style": {
-   "changed": 0.00507,
+   "changed": 0.00495,
    "ok": true
   },
   "path_uncertainty": {
@@ -1071,35 +1071,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01675,
+   "changed": 0.01673,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.07639,
+   "changed": 0.08145,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 8e-05,
+   "changed": 0.00019,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.08323,
+   "changed": 0.09001,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.04483,
+   "changed": 0.04503,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00847,
+   "changed": 0.01026,
    "ok": true
   },
   "predicted_paths": {
-   "changed": 0.00119,
+   "changed": 0.00169,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03838,
+   "changed": 0.03836,
    "ok": true
   },
   "show_when": {
@@ -1107,11 +1107,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00865,
+   "changed": 0.00874,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.34325,
+   "changed": 0.33517,
    "ok": true
   },
   "palette_id": {
@@ -1125,7 +1125,7 @@
    "ok": true
   },
   "path_width": {
-   "changed": 0.01936,
+   "changed": 0.01933,
    "ok": true
   },
   "path_length": {
@@ -1141,23 +1141,23 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01729,
+   "changed": 0.01728,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00116,
-   "ok": false
+   "changed": 0.0034,
+   "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00071,
+   "changed": 0.00189,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.00154,
-   "ok": false
+   "changed": 0.00431,
+   "ok": true
   },
   "class_colours": {
-   "changed": 0.00234,
+   "changed": 0.004,
    "ok": true
   },
   "marker_size": {
@@ -1165,11 +1165,11 @@
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.0003,
+   "changed": 0.00087,
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03401,
+   "changed": 0.03394,
    "ok": true
   },
   "show_when": {
@@ -1177,11 +1177,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00759,
+   "changed": 0.00756,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.35807,
+   "changed": 0.35434,
    "ok": true
   },
   "palette_id": {
@@ -1191,7 +1191,7 @@
  },
  "sydney_risky": {
   "trajectory_alpha": {
-   "changed": 0.01519,
+   "changed": 0.01518,
    "ok": true
   },
   "path_width": {
@@ -1203,7 +1203,7 @@
    "ok": true
   },
   "path_style": {
-   "changed": 0.00318,
+   "changed": 0.00316,
    "ok": true
   },
   "path_uncertainty": {
@@ -1211,35 +1211,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.02362,
+   "changed": 0.02368,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.09195,
+   "changed": 0.09522,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00218,
+   "changed": 0.00243,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.09553,
+   "changed": 0.09962,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.08778,
+   "changed": 0.08812,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00627,
+   "changed": 0.00672,
    "ok": true
   },
   "predicted_paths": {
-   "changed": 0.00818,
+   "changed": 0.00842,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.03919,
+   "changed": 0.03911,
    "ok": true
   },
   "show_when": {
@@ -1247,11 +1247,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.0105,
+   "changed": 0.01056,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.34121,
+   "changed": 0.33852,
    "ok": true
   },
   "palette_id": {
@@ -1261,15 +1261,15 @@
  },
  "kigali_calm": {
   "trajectory_alpha": {
-   "changed": 0.02245,
+   "changed": 0.02244,
    "ok": true
   },
   "path_width": {
-   "changed": 0.02926,
+   "changed": 0.0292,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00719,
+   "changed": 0.00714,
    "ok": true
   },
   "path_style": {
@@ -1285,19 +1285,19 @@
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.00148,
-   "ok": false
+   "changed": 0.00337,
+   "ok": true
   },
   "highlight_scope": {
-   "changed": 0.00193,
+   "changed": 0.00191,
    "ok": false
   },
   "highlight_style": {
-   "changed": 0.0021,
+   "changed": 0.00406,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.00385,
+   "changed": 0.00383,
    "ok": true
   },
   "marker_size": {
@@ -1309,7 +1309,7 @@
    "ok": false
   },
   "explanation_detail": {
-   "changed": 0.03041,
+   "changed": 0.03043,
    "ok": true
   },
   "show_when": {
@@ -1317,11 +1317,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00786,
+   "changed": 0.00785,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.50553,
+   "changed": 0.50255,
    "ok": true
   },
   "palette_id": {
@@ -1331,19 +1331,19 @@
  },
  "kigali_risky": {
   "trajectory_alpha": {
-   "changed": 0.01573,
+   "changed": 0.0157,
    "ok": true
   },
   "path_width": {
-   "changed": 0.02019,
+   "changed": 0.02017,
    "ok": true
   },
   "path_length": {
-   "changed": 0.00465,
+   "changed": 0.00451,
    "ok": true
   },
   "path_style": {
-   "changed": 0.0025,
+   "changed": 0.00249,
    "ok": true
   },
   "path_uncertainty": {
@@ -1351,35 +1351,35 @@
    "ok": true
   },
   "manoeuvre_cue": {
-   "changed": 0.01678,
+   "changed": 0.01677,
    "ok": true
   },
   "mask_alpha": {
-   "changed": 0.13933,
+   "changed": 0.16252,
    "ok": true
   },
   "highlight_scope": {
-   "changed": 0.01904,
+   "changed": 0.02253,
    "ok": true
   },
   "highlight_style": {
-   "changed": 0.14611,
+   "changed": 0.17101,
    "ok": true
   },
   "class_colours": {
-   "changed": 0.16077,
+   "changed": 0.16669,
    "ok": true
   },
   "marker_size": {
-   "changed": 0.00156,
+   "changed": 0.00019,
    "ok": false
   },
   "predicted_paths": {
-   "changed": 0.00553,
+   "changed": 0.0073,
    "ok": true
   },
   "explanation_detail": {
-   "changed": 0.03939,
+   "changed": 0.03947,
    "ok": true
   },
   "show_when": {
@@ -1387,11 +1387,11 @@
    "ok": true
   },
   "confidence_indicator": {
-   "changed": 0.00812,
+   "changed": 0.00819,
    "ok": true
   },
   "background_dim_alpha": {
-   "changed": 0.33181,
+   "changed": 0.30606,
    "ok": true
   },
   "palette_id": {

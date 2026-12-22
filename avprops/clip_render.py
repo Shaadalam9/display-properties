@@ -324,6 +324,28 @@ class Overlay:
 
 # ---------------------------------------------------------------- renderer
 
+def _riding(box, wheels) -> bool:
+    """On a two-wheeler: a two-wheeler's box overlaps the person sideways (a third of their
+    width: riders are often seen half behind their scooter) and starts below the person's top
+    and not far below their box, and reaches lower than the person. In dense traffic the
+    scooter in front often hides a rider's legs, so the person's box may end above the
+    scooter's (Hanoi, 2026-12-22)."""
+    x0, y0, x1, y1 = box
+    h = y1 - y0
+    for wx0, wy0, wx1, wy1 in wheels:
+        overlap = max(0, min(x1, wx1) - max(x0, wx0))
+        if overlap > 0.3 * (x1 - x0) and y0 < wy0 < y1 + 0.5 * h and wy1 > y1 and wy1 < y1 + 2.5 * h:
+            return True
+    return False
+
+
+def _inside(box: np.ndarray, other: np.ndarray) -> float:
+    """Share of ``box``'s area that lies inside ``other`` (boxes as x0, y0, x1, y1)."""
+    w = max(0.0, min(box[2], other[2]) - max(box[0], other[0]))
+    h = max(0.0, min(box[3], other[3]) - max(box[1], other[1]))
+    return w * h / max(1.0, (box[2] - box[0]) * (box[3] - box[1]))
+
+
 class ClipRenderer:
     """Draws the display over a clip, frame by frame, for one style."""
 
@@ -346,6 +368,7 @@ class ClipRenderer:
         self._relevant_vehicles = self._vehicle_relevance()
         self._speed = self._speed_track()
         self._confidence = self._confidence_track()
+        self._riders = self._rider_tracks()
         self._tracks = self._track_positions()
         self._markers = self._marker_tracks()
         self._paths = self._smoothed_paths() if self._pose is None else None
@@ -430,6 +453,13 @@ class ClipRenderer:
                 window = [values[j] for j in range(i - half, i + half + 1) if j in values]
                 cx, top, px_per_m = np.mean(window, axis=0)
                 markers.setdefault(i, []).append({"cx": cx, "top": top, "px_per_m": px_per_m, "det": dets[i]})
+        for i, marks in markers.items():
+            # one marker per person: a second, partial box of the same person (only the legs,
+            # found as a track of its own) lies mostly inside the larger box
+            boxes = [np.array(m["det"]["box"], float) for m in marks]
+            area = [max(1.0, (b[2] - b[0]) * (b[3] - b[1])) for b in boxes]
+            markers[i] = [m for k, m in enumerate(marks) if not any(
+                area[j] > area[k] and _inside(boxes[k], boxes[j]) > 0.6 for j in range(len(marks)))]
         return markers
 
     def _speed_track(self) -> np.ndarray:
@@ -523,23 +553,60 @@ class ClipRenderer:
                   for d in frame.get("others") or []]
         return persons + vehicles + others
 
-    def _pedestrians(self, frame: dict) -> list[dict]:
-        """People on foot: detected persons that are not riding a bicycle or motorcycle (a
-        rider's box sits on top of the two-wheeler's box)."""
-        everyone = self._everyone(frame)
-        # two-wheeler class names of both geometry sources ("bike"/"moto" or COCO's names)
-        wheels = [d["box"] for d in everyone if d.get("cls") in ("bicycle", "motorcycle", "bike", "moto")]
+    def _rider_tracks(self, share: float = 0.3) -> set[int]:
+        """Tracks of people seen riding a two-wheeler in at least ``share`` of their frames: in
+        dense traffic the scooter under a rider is often hidden or missed for a while, and the
+        rider should not turn into a pedestrian then."""
+        seen: dict[int, int] = {}
+        rides: dict[int, int] = {}
+        for frame in self.geometry.frames:
+            everyone = self._everyone(frame)
+            wheels = self._wheels(everyone)
+            for d in everyone:
+                tid = int(d.get("tid", -1))
+                if d["kind"] != "person" or tid < 0:
+                    continue
+                seen[tid] = seen.get(tid, 0) + 1
+                rides[tid] = rides.get(tid, 0) + _riding(d["box"], wheels)
+        return {tid for tid, n in seen.items() if rides.get(tid, 0) >= share * n}
 
-        def riding(box) -> bool:
+    @staticmethod
+    def _wheels(everyone: list[dict]) -> list:
+        # two-wheeler class names of both geometry sources ("bike"/"moto" or COCO's names)
+        return [d["box"] for d in everyone if d.get("cls") in ("bicycle", "motorcycle", "bike", "moto")]
+
+    def _pedestrians(self, frame: dict) -> list[dict]:
+        """People on foot: detected persons that are not riding a bicycle or motorcycle (see
+        ``_riding``; a track that rides for a good part of the clip counts as a rider throughout)
+        and not sitting in a vehicle."""
+        everyone = self._everyone(frame)
+        wheels = self._wheels(everyone)
+        riders = self._riders
+
+        height = self.height
+        bodies = [d["box"] for d in everyone if d["kind"] == "vehicle" and d.get("cls") not in
+                  ("bicycle", "motorcycle", "bike", "moto")]
+
+        def seated(box) -> bool:
+            """Inside a car, bus, truck or rickshaw: within its box, head below its top and feet
+            well above where it meets the road (a person on foot in front of it stands lower).
+            When the vehicle runs off the bottom of the picture, where it meets the road is not
+            seen: then the person's box must lie almost wholly inside the vehicle's."""
             x0, y0, x1, y1 = box
-            for wx0, wy0, wx1, wy1 in wheels:
-                overlap = max(0, min(x1, wx1) - max(x0, wx0))
-                if overlap > 0.5 * (x1 - x0) and y1 > wy0 and y1 < wy1 + 0.25 * (wy1 - wy0):
+            for vx0, vy0, vx1, vy1 in bodies:
+                overlap = max(0, min(x1, vx1) - max(x0, vx0))
+                if y0 < vy0 - 0.05 * (vy1 - vy0):
+                    continue
+                if vy1 >= height - 3:
+                    if overlap > 0.8 * (x1 - x0):
+                        return True
+                elif overlap > 0.6 * (x1 - x0) and y1 <= vy1 - 0.1 * (vy1 - vy0):
                     return True
             return False
 
         return [d for d in everyone if d["kind"] == "person" and d.get("cls", "person") == "person"
-                and not riding(d["box"])]
+                and not _riding(d["box"], wheels) and int(d.get("tid", -1)) not in riders
+                and not seated(d["box"])]
 
     def _shown(self, frame: dict, style: Style) -> list[dict]:
         return self._relevant(frame) if style.highlight_scope == "relevant" else self._everyone(frame)

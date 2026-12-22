@@ -70,7 +70,7 @@ videos instead.
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Highlight strength**<br>`mask_alpha` | How strongly the display colours the road users that the car reacts to.<br><br>Low: Weak<br>High: Strong | <img src="docs/figures/properties/mask_alpha.gif" width="420" alt="Highlight strength: Weak vs Strong"> |
+| **Highlight strength**<br>`mask_alpha` | How strongly the display colours the road users.<br><br>Low: Weak<br>High: Strong | <img src="docs/figures/properties/mask_alpha.gif" width="420" alt="Highlight strength: Weak vs Strong"> |
 | **Which road users are highlighted**<br>`highlight_scope` | Whether the display highlights only the road users that the car reacts to, or all the road users it has detected.<br><br>Low: Only those the car reacts to<br>High: All road users | <img src="docs/figures/properties/highlight_scope.gif" width="420" alt="Which road users are highlighted: Only those the car reacts to vs All road users"> |
 | **Highlight style**<br>`highlight_style` | How the display marks road users.<br><br>Low: Outline<br>High: Filled shape | <img src="docs/figures/properties/highlight_style.gif" width="420" alt="Highlight style: Outline vs Filled shape"> |
 | **Colour by road-user type**<br>`class_colours` | Whether people and vehicles are highlighted in different colours.<br><br>Low: One colour for all<br>High: People yellow, vehicles violet | <img src="docs/figures/properties/class_colours.gif" width="420" alt="Colour by road-user type: One colour for all vs People yellow, vehicles violet"> |
@@ -256,7 +256,8 @@ next**: the clips are recorded drives, so its future positions are known. `extra
 (`avprops/trajectory.py`: forward distance from the geometry, heading change from the sideways flow of the far field
 in the video, with road users, the bonnet and logos left out, and no turning while the car stands still) into
 `data/trajectory/<clip>.json`; the renderer draws the next metres of it in each frame. Vehicles within 2.5 m of that
-path are the ones the car reacts to, highlighted from 3 s before they come near it. A scene's `camera` is
+path are the ones the car reacts to, highlighted from 3 s before they come near it (used only by the low level of
+`highlight_scope`; every other clip colours all road users). A scene's `camera` is
 only given where the auto-calibration found none. `extract_geometry.py` is a simpler fallback (YOLO segmentation,
 ByteTrack and a straight path in the car's lane).
 

@@ -12,6 +12,10 @@ Reads data/geometry_pipeline/, writes data/geometry_repaired/ (the same format; 
 * Burnt-in graphics: vehicles "found" inside a scene's ``graphic_box`` (a map or logo) are dropped.
 * Track ids listed in a scene's ``not_people`` (a roadside statue, checked by eye) are dropped.
 * The car's own bonnet, which the detector takes for a vehicle along the bottom edge, is dropped.
+* Missed road users: the pipeline found only about half of the vehicles and people (parked and
+  distant cars, people on the pavement; checked 2026-12-22). A third pass of the same model at 1280,
+  tracked, adds every car, bus, truck, motorcycle, bicycle and person that no outline covers yet,
+  when its track lasts at least MIN_TRACK frames (no one-frame flicker).
 * Occlusion: the pipeline hid the path wherever its road segmentation saw no road, which includes
   the dark shadow under a truck. The path lies where the car really drove, so only road users (their
   outlines) and the car's own bonnet can be in front of it.
@@ -33,6 +37,9 @@ from avprops.common import PROJECT_ROOT, load_config, load_scenes
 MODEL = PROJECT_ROOT / "data" / "models" / "yolo26x-seg.pt"
 CLASSES = {2: "car", 5: "bus", 7: "truck"}
 LARGE_PX = 160        # a vehicle at least this wide or high is taken from the second pass
+MISSED = {0: "person", 1: "bike", 2: "car", 3: "moto", 5: "bus", 7: "truck"}
+MIN_TRACK = 15       # frames a missed road user must be tracked before it is added
+MIN_HEIGHT = 0.025   # ... and its least height, as a share of the picture's height
 MAX_GAP = 15          # frames of a track filled in when the second pass misses the vehicle
 
 
@@ -161,6 +168,8 @@ def repair(scene: dict, source: Path, out_dir: Path, device: str) -> None:
         frame["vehicles"] = new + [v for k, v in enumerate(vehicles) if k not in absorbed and
                                    (v.get("tid", -1) < 0 or v["tid"] not in used)]
 
+    found = add_missed(frames, missed_users(clip, size, device), size, camera, graphic, not_people)
+
     out_dir.mkdir(parents=True, exist_ok=True)
     tag = source.name.replace("_geometry.jsonl.gz", "")
     pipeline = source.with_name(f"{tag}_occlusion.mp4")
@@ -185,7 +194,73 @@ def repair(scene: dict, source: Path, out_dir: Path, device: str) -> None:
     with gzip.open(out_dir / source.name, "wt", encoding="utf-8") as fh:
         for row in [header, *frames]:
             fh.write(json.dumps(row) + "\n")
-    print(f"{scene['id']:22s} {replaced} outlines replaced, {added} added, {dropped} dropped (graphic or bonnet)", flush=True)
+    print(f"{scene['id']:22s} {replaced} outlines replaced, {added} added, {dropped} dropped (graphic or bonnet), "
+          f"{found} missed road users added (over all frames)", flush=True)
+
+
+def missed_users(clip: Path, size: tuple[int, int], device: str) -> list[list[dict]]:
+    """Per frame the road users of a tracked pass at 1280 (cls as in the geometry; persons "person")."""
+    from ultralytics import YOLO
+    model, frames = YOLO(str(MODEL)), []
+    cap = cv2.VideoCapture(str(clip))
+    while True:
+        ok, image = cap.read()
+        if not ok:
+            break
+        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
+        result = model.track(image, persist=True, tracker="bytetrack.yaml", imgsz=1280, conf=0.35,
+                             classes=list(MISSED), retina_masks=True, verbose=False, device=device)[0]
+        found = []
+        if result.masks is not None and result.boxes.id is not None:
+            masks = (result.masks.data.cpu().numpy() > 0.5).astype(np.uint8)
+            for k, box in enumerate(result.boxes):
+                poly = outline(masks[k])
+                if poly is None:
+                    continue
+                x0, y0 = poly.min(axis=0)
+                x1, y1 = poly.max(axis=0)
+                if y1 - y0 < MIN_HEIGHT * size[1]:
+                    continue
+                found.append({"poly": poly.tolist(), "box": [int(x0), int(y0), int(x1), int(y1)],
+                              "score": round(float(box.conf), 4), "cls": MISSED[int(box.cls)], "track": int(box.id)})
+        frames.append(found)
+    cap.release()
+    length: dict[int, int] = {}
+    for found in frames:
+        for user in found:
+            length[user["track"]] = length.get(user["track"], 0) + 1
+    return [[u for u in found if length[u["track"]] >= MIN_TRACK] for found in frames]
+
+
+def add_missed(frames: list[dict], missed: list[list[dict]], size: tuple[int, int], camera: Camera,
+               graphic, not_people: set) -> int:
+    """Add the road users of the third pass that no outline of the frame covers yet."""
+    added = 0
+    for frame in frames:
+        i = int(frame["i"])
+        known = [fill(d.get("poly"), size) for d in (frame.get("persons") or []) + frame["vehicles"]]
+        covered = np.zeros((size[1], size[0]), np.uint8)
+        for mask in known:
+            covered |= mask
+        for user in missed[i] if i < len(missed) else []:
+            tid = 200000 + user["track"]
+            if in_graphic(user["box"], graphic) or is_bonnet(user["box"], size) or tid in not_people:
+                continue
+            mask = fill(user["poly"], size)
+            if not mask.any() or (mask & covered).sum() > 0.3 * mask.sum():
+                continue
+            covered |= mask
+            x0, _, x1, y1 = user["box"]
+            dist = None
+            if y1 > camera.horizon + 2:
+                dist = round(float(np.hypot(*camera.to_ground(np.array([[(x0 + x1) / 2, y1]], float))[0])), 2)
+            record = {"poly": user["poly"], "box": user["box"], "score": user["score"], "dist": dist, "tid": tid}
+            if user["cls"] == "person":
+                frame.setdefault("persons", []).append(record)
+            else:
+                frame["vehicles"].append(dict(record, cls=user["cls"]))
+            added += 1
+    return added
 
 
 def main() -> None:

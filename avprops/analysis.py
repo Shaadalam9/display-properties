@@ -12,7 +12,7 @@ The steps mirror the study design:
    which version the car shows (yes 1, no 0); the property's importance (``rating``) is the share of
    yes over participants with a bootstrap CI.
 3. Task B (A/B pairs): each participant compares some properties, each in two scenes, with a
-   graded answer (A clearly .. no preference .. B clearly). Per property: the share who noticed
+   graded answer (much prefer A .. equally good .. much prefer B). Per property: the share who noticed
    the difference minus the false-alarm rate (noticing in catch pairs of two identical clips);
    the preference towards the high level; mean importance; and the heterogeneity H, the
    intraclass correlation of each participant's two answers: 0 when people do not care (their

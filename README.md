@@ -187,8 +187,8 @@ flowchart TD
    to you which of these two versions the car shows?" (yes / no). Each page has a large looping video of the property's two
    levels side by side, so it is judged from what it looks like and not only from its name.
 6. **A/B pairs (Task B):** the same situation with a property at its low and high level (sides randomised): did you
-   notice a difference, which display would you prefer while riding (A clearly, A slightly, no preference, B slightly,
-   B clearly), and how much does the difference matter (1–7). Each participant compares 6 of the 8 tunable properties,
+   see a difference, which video shows the display they would rather have as a passenger (much prefer A, slightly prefer
+   A, equally good, slightly prefer B, much prefer B), and how much does the difference matter (1–7). Each participant compares 6 of the 8 tunable properties,
    **each in two different scenes**, so that their two answers show whether they hold a stable preference or do not
    care; and 2 of the 6 categorical properties in one scene. Mixed in: **2 catch pairs** with the same clip on both
    sides (reporting a difference there is a false alarm) and the display vs the same clip without a display.

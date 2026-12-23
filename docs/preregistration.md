@@ -74,7 +74,7 @@ questions come before the A/B pairs so that they are not swayed by the few prope
 7. **Task B, A/B pairs:** 17 pairs, each two clips side by side, played for at least 14 s before answering:
    6 tunable properties × 2 different scenes, 2 categorical properties × 1 scene, 2 catch pairs (identical clips), and
    1 pair of display vs no display. Per pair: "Did you notice a difference?" (yes/no), preference on a 5-point scale
-   (A clearly, A slightly, no preference, B slightly, B clearly), and how much the difference matters (7 points). Sides
+   (much prefer A, slightly prefer A, equally good, slightly prefer B, much prefer B), and how much the difference matters (7 points). Sides
    are counterbalanced: a tunable property has its high level on A in one scene and on B in the other, and half of a
    participant's pairs have the high level (or the display) on A. The pairs are in random order, with two pairs of the
    same property, or of the same scene, never one after the other, and the catch pairs not among the first two and not

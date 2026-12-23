@@ -202,7 +202,7 @@ function scaleHtml(name, points, low, high) {
 }
 
 function choiceHtml(name, options) {
-    return '<div class="scale">' + options.map(function(o, i) {
+    return '<div class="scale scale-' + name + '">' + options.map(function(o, i) {
         return '<label><input type="radio" name="' + name + '" value="' + o[0] + '"' + (i === 0 ? ' required' : '') + '>' + o[1] + '</label>';
     }).join('') + '</div>';
 }
@@ -605,11 +605,9 @@ function buildTimeline(design, assigned_plan) {
             '<div><h3>Video B</h3>' + videoTag(pairClip(plan, plan.b_level), 'video-b') + '</div></div>' +
             '<div class="replay-row" id="replay-row"></div>' +
             '<div class="questions">' +
-            '<p class="q">Did you notice a difference between the displays in A and B?</p>' + choiceHtml('noticed', [['yes', 'Yes'], ['no', 'No']]) +
-            '<p class="q">Which display would you prefer if you were sitting in this car?</p>' +
-            choiceHtml('preferred', [['-2', 'A, clearly'], ['-1', 'A, slightly'], ['0', 'No preference'],
-                                     ['1', 'B, slightly'], ['2', 'B, clearly']]) +
-            '<p class="q">How much does the difference between A and B matter to you?</p>' + scaleHtml('importance', points, 'Not at all', 'Very much');
+            '<p class="q">' + STUDY_TEXT.abNoticed + '</p>' + choiceHtml('noticed', [['yes', 'Yes'], ['no', 'No']]) +
+            '<p class="q">' + STUDY_TEXT.abPreferred + '</p>' + choiceHtml('preferred', STUDY_TEXT.abPreferredAnswers) +
+            '<p class="q">' + STUDY_TEXT.abMatters + '</p>' + scaleHtml('importance', points, 'Not at all', 'Very much');
         if (design.ab.collect_ratings) {
             var items = [['understanding', 'I understood what the car was doing and why.'],
                          ['safety', 'The car felt safe.'],
@@ -677,7 +675,7 @@ function buildTimeline(design, assigned_plan) {
             on_finish: function(data) {
                 var r = data.response;
                 data.noticed = r.noticed === 'yes';
-                // -2 (A, clearly) .. 2 (B, clearly); preference: the same towards the high level
+                // -2 (much prefer A) .. 2 (much prefer B); preference: the same towards the high level
                 // (towards the display, for the no-display pair), 0 = no preference
                 var towards_b = Number(r.preferred);
                 data.preferred_option = towards_b < 0 ? 'A' : (towards_b > 0 ? 'B' : 'none');

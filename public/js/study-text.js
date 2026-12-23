@@ -125,6 +125,12 @@ var STUDY_TEXT = {
         'which version the car shows. Answer <strong>Yes</strong> if you care which one you get, and ' +
         '<strong>No</strong> if both are fine for you. There are no right or wrong answers.</p>',
     // Task A question: yes/no instead of a 1-7 importance scale (Shadab, 2026-12-15)
+    // Part 2, per pair of videos; the values of the answers are stored (-2 = much prefer A .. 2 = much prefer B)
+    abNoticed: 'Did you see any difference between the display in video A and the display in video B?',
+    abPreferred: 'Imagine that you are the passenger in this car. Which video shows the display you would rather have?',
+    abPreferredAnswers: [['-2', 'I much prefer A'], ['-1', 'I slightly prefer A'], ['0', 'A and B are equally good'],
+                         ['1', 'I slightly prefer B'], ['2', 'I much prefer B']],
+    abMatters: 'How much does the difference between A and B matter to you?',
     mattersTitle: 'Does this matter to you?',
     mattersQuestion: 'Imagine that you are sitting in this car. Does it matter to you which of these two versions the car shows?',
     mattersAnswers: [['1', 'Yes, it matters'], ['0', 'No, both are fine']],

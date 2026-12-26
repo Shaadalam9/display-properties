@@ -265,6 +265,14 @@ function buildTimeline(design, assigned_plan) {
                  high_variant: variantName(drawn[0], drawn[2]), options: jsPsych.randomization.shuffle(c.options) };
     });
 
+    // the comprehension clips vary one feature of the display; say which version this clip shows, so
+    // that, for example, road users left uncoloured on purpose do not look like a fault (Shadab, 2026-12-26)
+    var displayNote = function(c) {
+        var p = props[c.property];
+        return '<p class="display-note">' + STUDY_TEXT.displayNote + ' <strong>' + p.name + ': ' +
+            (c.level === 'low' ? p.low : p.high) + '</strong>.</p>';
+    };
+
     var timeline = [];
 
     // --- preload, full screen, device check
@@ -398,9 +406,9 @@ function buildTimeline(design, assigned_plan) {
             { prompt: 'Gender', name: 'gender', options: ['Female', 'Male', 'Other', 'Prefer not to say'], required: true },
             { prompt: 'Do you have a driving licence?', name: 'licence', options: ['Yes', 'No'], required: true },
             { prompt: 'How often do you travel by car (as driver or passenger)?', name: 'car_frequency', options: ['Daily', 'A few times a week', 'A few times a month', 'Rarely or never'], required: true },
-            { prompt: 'How much experience do you have with driver-assistance or self-driving features?', name: 'automation_experience', options: ['None', 'A little', 'Some', 'A lot'], required: true },
+            { prompt: 'How much experience do you have with driver-assistance or self-driving features (for example adaptive cruise control or lane keeping)?', name: 'automation_experience', options: ['None', 'A little', 'Some', 'A lot'], required: true },
             { prompt: 'Have you ever been a passenger in a self-driving car?', name: 'av_ride', options: ['Yes', 'No'], required: true },
-            { prompt: 'How familiar are you with head-up or augmented-reality displays in cars?', name: 'ar_familiarity', options: ['Not at all', 'Slightly', 'Moderately', 'Very'], required: true }
+            { prompt: 'How familiar are you with head-up or augmented-reality displays in cars (displays that show information on the windscreen)?', name: 'ar_familiarity', options: ['Not at all', 'Slightly', 'Moderately', 'Very'], required: true }
         ],
         data: { task: 'demographics' }
     });
@@ -487,7 +495,8 @@ function buildTimeline(design, assigned_plan) {
             type: jsPsychVideoButtonResponse,
             stimulus: [clip(c.scene, levelFile(c.property, c.level, c.high_variant))],
             prompt: '<div class="trial-description"><p>You are sitting in this car as a passenger, and the car drives itself. ' +
-                'The video stops before the end; you can replay it.</p><p><strong>' + c.spec.question + '</strong></p></div>',
+                'The video stops before the end; you can replay it.</p>' + displayNote(c) +
+                '<p><strong>' + c.spec.question + '</strong></p></div>',
             choices: c.options,
             stop: c.spec.stop_s,
             response_allowed_while_playing: debug,

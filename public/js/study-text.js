@@ -78,10 +78,14 @@ var STUDY_TEXT = {
         '<h1>What happens next?</h1>' +
         '<p>You will see a few short videos with the display. You are sitting in the car as a passenger, and the car ' +
         'drives itself. Each video lasts 5 to 6 seconds and then stops.</p>' +
+        '<p>The display is not the same in every video. For example, in some videos it colours every road user, ' +
+        'and in others only the ones the car reacts to. A line above each video tells you what its display shows.</p>' +
         '<p>After each video, choose what you think the car will do next. You can replay the video before you ' +
         'answer.</p>',
+    displayNote: 'The display in this video:',
     baselineIntro: 'You are sitting in this car as a passenger, and the car drives itself. The coloured shapes on ' +
-        'the video are the car\'s display. Please watch the video. It lasts 14 seconds and you can replay it.',
+        'the video are the car\'s display: they show the path the car will take and the road users it has seen. ' +
+        'Please watch the video. It lasts 14 seconds and you can replay it.',
     openQuestion: 'What should this display show, or show differently?',
     openHints: 'Tick everything that applies. These are only examples; you can add your own ideas below.',
     openOptions: [

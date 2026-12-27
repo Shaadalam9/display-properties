@@ -5,10 +5,12 @@ description = "Study to select which visual properties of AV explanation display
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "kaleido>=1.5.2",
     "numpy>=2.2",
     "opencv-python>=4.10",
     "pandas>=2.2",
     "pillow>=11.0",
+    "plotly>=7.3.0",
     "scipy>=1.14",
 ]
 

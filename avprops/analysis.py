@@ -621,6 +621,7 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
         "summary": summary,
         "subgroups": subgroup_summary(kept, properties, scenes or []),
         "gaze": gaze_summary(kept, config.get("gaze_min_percent_in_roi", 50.0)),
+        "demographics": pd.DataFrame([r.get("demographics") or {} for r in kept]),
         "open_answers": pd.DataFrame(
             [{"pid": r["pid"], "baseline": (r.get("open_question") or {}).get("text", ""),
               "hints": ", ".join((r.get("open_question") or {}).get("hints") or []),

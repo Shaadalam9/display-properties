@@ -18,11 +18,15 @@ Writes to the output folder:
                        other country, and colour vision (colour-dependent properties)
     open_answers.csv   the open-question answers, for thematic coding
     report.md          the selected properties and where every other one stopped
+    gaze.csv           per property: time on the videos, switches, gaze on the preferred video
+    figures/, tables/  the figures (interactive HTML, PDF, PNG) and LaTeX tables of the results
+                       (avprops/results.py); every value in them is printed in the log as well
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
 import pandas as pd
@@ -30,6 +34,7 @@ import pandas as pd
 from avprops.analysis import analyse
 from avprops.common import config_fingerprint, load_config, load_properties, load_questionnaires, load_scenes, load_secret, resolve
 from avprops.crowd import download, read_rows, rows_to_records
+from avprops.results import write_results
 
 
 def write_report(result: dict, config: dict, path: Path) -> None:
@@ -174,6 +179,7 @@ def write_outputs(result: dict, config: dict, out) -> None:
     result["open_answers"].to_csv(out / "open_answers.csv", index=False)
     result["hints"].to_csv(out / "open_question_hints.csv", index=False)
     result["wanted_info"].to_csv(out / "wanted_info.csv", index=False)
+    result["gaze"].to_csv(out / "gaze.csv", index=False)
     write_report(result, config, out / "report.md")
 
     print(f"{result['n_kept']} of {result['n_records']} participants kept; "
@@ -181,7 +187,16 @@ def write_outputs(result: dict, config: dict, out) -> None:
           f"prefer no display {result['prefers_no_display']:.0%}")
     print(result["summary"][["name", "rating", "part1_high_share", "noticed_corrected", "H", "score", "p_selected", "status"]]
           .to_string(float_format=lambda v: f"{v:.2f}"))
+    write_results(result, config, out, wanted_labels())
     print(f"\nWrote {out}")
+
+
+def wanted_labels() -> dict[str, str]:
+    """The wording participants saw for each kind of information (wantedItems in study-text.js)."""
+    text = (Path(__file__).parent / "public" / "js" / "study-text.js").read_text(encoding="utf-8")
+    block = text[text.index("wantedItems"):]
+    block = block[:block.index("]\n    ],") + 1] if "]\n    ]," in block else block[:2000]
+    return {k: v.replace("\\'", "'") for k, v in re.findall(r"\['(\w+)',\s*'((?:[^'\\]|\\.)*)'\]", block)}
 
 
 if __name__ == "__main__":

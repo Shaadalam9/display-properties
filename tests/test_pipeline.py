@@ -555,3 +555,20 @@ def test_gaze_is_placed_on_the_videos():
     ok = {"eye_tracking": {"validations": [{"phase": "initial", "percent_in_roi": [80, 70, 90, 60, 75]}]}}
     poor = {"eye_tracking": {"validations": [{"phase": "initial", "percent_in_roi": [80, 70, 0, 60, 75]}]}}
     assert tracking_ok(ok) and not tracking_ok(poor) and not tracking_ok({})
+
+
+def test_results_figures_and_tables(config, design, tmp_path, capsys):
+    from avprops.results import write_results
+    documents, _ = simulate(design, n=120, seed=3, config=config)
+    result = analyse(records_from(documents, config), load_properties(config), config, None, load_scenes(config))
+    write_results(result, config, tmp_path)
+    for name in ("importance", "selection", "ab_preference"):
+        html = (tmp_path / "figures" / f"{name}.html").read_text()
+        assert "Plotly" in html and 'src="https://cdn.plot.ly' not in html  # plotly.js embedded, opens offline
+    for name in ("participants", "results", "subgroups"):
+        tex = (tmp_path / "tables" / f"{name}.tex").read_text()
+        assert r"\toprule" in tex and r"\bottomrule" in tex
+    results = (tmp_path / "tables" / "results.tex").read_text()
+    assert all(name.replace("_", r"\_") in results for name in result["summary"]["name"])
+    log = capsys.readouterr().out
+    assert "=== Participants" in log and "Task A: importance" in log and "selection: score" in log

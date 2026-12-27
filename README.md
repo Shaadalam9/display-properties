@@ -423,6 +423,15 @@ Outputs go to `_output/` (not in git, as they hold personal data):
 * `wanted_info.csv`: per kind of information, how many want the display to show it.
 * `open_answers.csv` (for thematic coding of Task C) and `report.md`, with the selected properties and where every
   other one stopped.
+* `gaze.csv`: per property, for participants whose eye-tracking calibration passed: time on the videos, switches
+  between them, and the share of on-video gaze on the version they then preferred.
+* `figures/`: importance and direction (Task A), noticing against heterogeneity with the selection thresholds, the
+  A/B preference split, subgroups (calm vs risky scenes, own region vs elsewhere), wanted information and gaze, each
+  as interactive HTML (Plotly embedded), PDF and PNG.
+* `tables/`: LaTeX tables (booktabs) of the participants per region, the per-property results and the subgroups.
+
+The log prints every value shown in these figures and tables. `make_tables.py` writes the tables of the display
+properties and the scenes (`docs/tables/`) from the study files.
 
 ### Selection rule
 The rule follows the review by Mark Colley (2026-11-09). A property worth personalising is one that people notice,

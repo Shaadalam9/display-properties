@@ -87,7 +87,7 @@ videos instead.
 
 | Property | What changes | Low (left) vs high (right) |
 |---|---|---|
-| **Confidence bar**<br>`confidence_indicator` | A bar that shows how sure the car is about what it sees.<br><br>Low: No bar<br>High: Bar | <img src="docs/figures/properties/confidence_indicator.gif" width="420" alt="Confidence bar: No bar vs Bar"> |
+| **Confidence bar**<br>`confidence_indicator` | A bar that shows how sure the car is that it has seen the road users around it correctly, such as the people and vehicles it is reacting to. The fuller the bar, the surer the car; when the car is unsure, the bar is short and grey.<br><br>Low: No bar<br>High: Bar | <img src="docs/figures/properties/confidence_indicator.gif" width="420" alt="Confidence bar: No bar vs Bar"> |
 
 **Context**
 

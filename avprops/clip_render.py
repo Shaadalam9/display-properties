@@ -871,11 +871,17 @@ class ClipRenderer:
             if style.confidence_indicator == 1:
                 boxed((x1, y1), "Confident" if c >= 0.6 else "Uncertain", 22 * unit, "rd")
             else:
+                # titled in plain words, with its two ends named, so a passenger can read it without
+                # knowing what "confidence" means here (Shadab, 2026-12-27; titled "Confidence" before)
                 w, h = 180 * unit, 14 * unit
-                boxed((x1, y1 - h - 10 * unit), "Confidence", 18 * unit, "rd")
+                boxed((x1, y1 - h - 10 * unit), "How sure the car is", 18 * unit, "rd")
                 draw.rounded_rectangle((x1 - w, y1 - h, x1, y1), radius=h / 2, fill=(0, 0, 0, int(a * 0.65)))   # dark, so a grey (low) bar shows
                 colour = pal["trajectory"] if c >= 0.6 else pal["far"]
                 draw.rounded_rectangle((x1 - w, y1 - h, x1 - w + max(h, w * c), y1), radius=h / 2, fill=colour + (a,))
+                ends = _font(13 * unit)
+                for x, text, anchor in ((x1 - w, "Unsure", "la"), (x1, "Sure", "ra")):
+                    draw.text((x, y1 + 5 * unit), text, font=ends, fill=pal["label_text"] + (a,), anchor=anchor,
+                              stroke_width=max(1, int(2 * unit)), stroke_fill=pal["label_background"] + (a,))
 
     # --- frame
 

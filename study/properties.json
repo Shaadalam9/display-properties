@@ -53,7 +53,7 @@
     {"id": "show_when", "type": "categorical", "element": "Timing", "name": "When the display is shown", "description": "Only around the event, or for the whole drive.", "low": "Only around the event", "high": "Always",
      "render": {"low": {"show_when": "needed"}, "high": {"show_when": "always"}},
      "source": "Hartwich et al. 2021 (Front. Hum. Dyn., 10.3389/fhumd.2021.669030); Kim et al. 2023 (IMWUT)", "screened_in": false, "screening_note": "Screened out (Shadab, 2026-12-15): the two clips look the same while the car acts, so there is nothing to judge in a short clip. Fixed at around the event."},
-    {"id": "confidence_indicator", "exclude_scenes": ["jaipur_risky", "jaipur_calm"], "example": {"scene": "braking_in_traffic", "start_s": 5}, "type": "ordinal", "element": "Vehicle state", "name": "Confidence bar", "description": "A bar that shows how sure the car is about what it sees.", "low": "No bar", "high": "Bar",
+    {"id": "confidence_indicator", "exclude_scenes": ["jaipur_risky", "jaipur_calm"], "example": {"scene": "braking_in_traffic", "start_s": 5}, "type": "ordinal", "element": "Vehicle state", "name": "Confidence bar", "description": "A bar that shows how sure the car is that it has seen the road users around it correctly, such as the people and vehicles it is reacting to. The fuller the bar, the surer the car; when the car is unsure, the bar is short and grey.", "low": "No bar", "high": "Bar",
      "render": {"low": {"confidence_indicator": 0}, "high": {"confidence_indicator": 2}},
      "source": "Beller et al. 2013; Kunze et al. 2019 (Ergonomics); Helldin et al. 2013", "screened_in": true, "screening_note": "Calibration benefit with workload cost."},
 

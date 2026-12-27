@@ -60,10 +60,11 @@ def write_report(result: dict, config: dict, path: Path) -> None:
         return "n/a" if pd.isna(v) else format(v, fmt)
 
     lines += ["", "## All properties", "",
-              "| Property | Type | Importance | Noticed (corrected) | H | Score | P(selected) | Status |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+              "| Property | Type | Importance | Part 1: of those who chose, the high level | Noticed (corrected) | H | Score | P(selected) | Status |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for prop, row in summary.iterrows():
-        lines.append(f"| {row['name']} | {row['type']} | {row['rating']:.0%} | {pct(row['noticed_corrected'])} | "
+        lines.append(f"| {row['name']} | {row['type']} | {row['rating']:.0%} | {pct(row.get('part1_high_share'))} | "
+                     f"{pct(row['noticed_corrected'])} | "
                      f"{num(row['H'], '.2f')} | {num(row['score'], '.2f')} | {pct(row['p_selected'])} | "
                      f"{row['status']} |")
     lines += ["", "## False alarms and wanting a display", "",
@@ -178,7 +179,7 @@ def write_outputs(result: dict, config: dict, out) -> None:
     print(f"{result['n_kept']} of {result['n_records']} participants kept; "
           f"false alarms {result['false_alarm_rate']:.0%}, "
           f"prefer no display {result['prefers_no_display']:.0%}")
-    print(result["summary"][["name", "rating", "noticed_corrected", "H", "score", "p_selected", "status"]]
+    print(result["summary"][["name", "rating", "part1_high_share", "noticed_corrected", "H", "score", "p_selected", "status"]]
           .to_string(float_format=lambda v: f"{v:.2f}"))
     print(f"\nWrote {out}")
 

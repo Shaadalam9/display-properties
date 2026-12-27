@@ -38,7 +38,7 @@ STEP = r"""() => {
   if (q('#calibration-point')) { q('#calibration-point').click(); return 'calibrate'; }
   if (q('#webgazer-validate-container') || q('#validation-point')) return 'waiting';
   if (q('.rate-property')) {
-    all('#jspsych-content input[name="rating"]')[0].click();
+    all('#jspsych-content input[name="choice"]')[1].click();
     click('#jspsych-survey-html-form-next'); return 'rating';
   }
   if (q('.open-hints')) {

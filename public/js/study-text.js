@@ -125,19 +125,19 @@ var STUDY_TEXT = {
         'way it is drawn.</p>' +
         '<p>Each page has a short video that shows the same moment twice, side by side, with two versions of the ' +
         'feature. The video lasts 5 seconds and repeats.</p>' +
-        '<p>Imagine that you are sitting in this car as a passenger. For each feature, tell us whether it matters to you ' +
-        'which version the car shows. Answer <strong>Yes</strong> if you care which one you get, and ' +
-        '<strong>No</strong> if both are fine for you. There are no right or wrong answers.</p>',
-    // Task A question: yes/no instead of a 1-7 importance scale (Shadab, 2026-12-15)
+        '<p>Imagine that you are sitting in this car as a passenger. For each feature, choose the version you would ' +
+        'like the car to show, or <strong>I don\'t mind</strong> if both are fine for you. There are no right or ' +
+        'wrong answers.</p>',
+    // Task A question: which version, or I don't mind (Shadab, 2026-12-27; yes/no from 2026-12-15, 1-7 scale before)
     // Part 2, per pair of videos; the values of the answers are stored (-2 = much prefer A .. 2 = much prefer B)
     abNoticed: 'Did you see any difference between the display in video A and the display in video B?',
     abPreferred: 'Imagine that you are the passenger in this car. Which video shows the display you would rather have?',
     abPreferredAnswers: [['-2', 'I much prefer A'], ['-1', 'I slightly prefer A'], ['0', 'A and B are equally good'],
                          ['1', 'I slightly prefer B'], ['2', 'I much prefer B']],
     abMatters: 'How much does the difference between A and B matter to you?',
-    mattersTitle: 'Does this matter to you?',
-    mattersQuestion: 'Imagine that you are sitting in this car. Does it matter to you which of these two versions the car shows?',
-    mattersAnswers: [['1', 'Yes, it matters'], ['0', 'No, both are fine']],
+    mattersTitle: 'Which version do you prefer?',
+    mattersQuestion: 'Imagine that you are sitting in this car. Which version would you like the car to show?',
+    noPreference: 'I don\'t mind',
     abIntro:
         '<h1>Part 2: comparing videos</h1>' +
         '<p>Next you will see pairs of videos, A and B, of the same situation. In both, you are sitting in the car as a ' +

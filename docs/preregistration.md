@@ -9,7 +9,7 @@ with the commit hash of this repository and the settings fingerprint that `analy
 
 ## 1. Research questions
 
-* **RQ1.** Which visual properties of an AV explanation display matter to most people? (Task A, yes/no questions)
+* **RQ1.** Which visual properties of an AV explanation display matter to most people? (Task A: which version, or "I don't mind")
 * **RQ2.** For which properties do people notice the difference between two levels, care about it, and disagree about
   the preferred level, so that personalising it is worthwhile? (Task B, A/B video pairs)
 * **RQ3.** Do noticing and preferences differ with the criticality of the driving situation, between clips from the
@@ -62,8 +62,9 @@ questions come before the A/B pairs so that they are not swayed by the few prope
    it is, "something else"), with text; at least one box or some text is required (analysed qualitatively and as
    shares of ticked examples, not part of the rule).
 5. **Task A, importance:** the 14 properties one by one, one per page, each with a short looping video of its two
-   levels side by side; participants answer "Does it matter to you which of these two versions the car shows?" (yes, it
-   matters / no, both are fine).
+   levels side by side; participants answer "Which version would you like the car to show?" (the low version, the high
+   version, or "I don't mind"). A property matters to a participant when they choose a version; importance is the
+   share who do. The version chosen is reported as the property's direction in Task A (not part of the rule).
 6. **Eye tracking** (WebGazer, webcam; required to take part): before the first video, a 9-point calibration (each
    point clicked twice) and a 5-point validation, with one recalibration if any validation point had less than 50% of
    the gaze samples within 200 px. Gaze is recorded on every video from then on (comprehension, baseline,

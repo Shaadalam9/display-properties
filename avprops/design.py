@@ -295,7 +295,7 @@ def build_design(config: dict[str, Any], properties: list[dict[str, Any]],
         "scenes": [{"id": s["id"], "name": s["name"], "country": s.get("country", ""),
                     "criticality": s.get("criticality", "")} for s in scenes],
         "baseline_scene": config["baseline_scene"],
-        "importance": {"answers": ["no", "yes"]},  # stored as rating 0 / 1
+        "importance": {"answers": ["low", "high", "none"]},  # stored as preferred_level; rating 1 unless "none"
         "ab": {
             # each participant compares some tunable properties, each in scenes_per_property
             # different scenes (the agreement between a participant's answers gives the

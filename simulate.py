@@ -149,6 +149,7 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
     """Return documents ``{"data": rows}`` (one per participant) and the truth. Pass a
     ``truth`` from an earlier call to simulate more studies of the same population."""
     rng = np.random.default_rng(seed)
+    level_rng = np.random.default_rng([seed, 1])  # Task A's chosen version
     config = config or load_config()
     props = [p["id"] for p in design["properties"]]
     if truth is None:
@@ -206,13 +207,20 @@ def simulate(design: dict, n: int, seed: int, config: dict | None = None,
         add("open_question", scene=design["baseline_scene"], response={"open": "Show why it brakes.", "hints": ["why", "path"]},
             rt=20000, hidden=False)
         bias = rng.normal(0, RATING_BIAS)
+        importance = []
         for k, p in enumerate(plan["ratings"]):
+            importance.append(len(rows))
             add("importance", index=k, property=p, rating=rate(rng, utility[p], bias),
                 rt=int(rng.integers(2500, 12000)), hidden=False)
 
         indifferent = bool(rng.random() < truth["_global"]["indifferent_share"])
         lean = {p: person_lean(rng, truth[p]) + truth[p]["trust_effect"] * trust for p in props}
         lean[shared[1]] = lean[shared[0]]  # the redundant pair: one lean for both
+        # Task A's version when it matters: towards the person's lean (the high level when it is
+        # positive); drawn from its own generator, so the rest of the simulation is unchanged
+        for row in (rows[j] for j in importance):
+            row["preferred_level"] = ("high" if lean[row["property"]] + level_rng.normal(0, SCENE_NOISE) > 0
+                                      else "low") if row["rating"] else "none"
 
         def pair(index: int, prop: str, scene: str, a_level: str, b_level: str, towards_b: int, noticed: bool,
                  catch: bool = False, variant: str | None = None) -> None:

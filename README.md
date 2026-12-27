@@ -29,7 +29,7 @@ flowchart LR
     scan --> geo["Perception pipeline<br/>road users, path, depth,<br/>camera calibration"]
     geo --> render["render_stimuli.py<br/>low and high clip<br/>per property and scene"]
     screen --> render
-    render --> exp["Online experiment<br/>yes/no importance questions + A/B pairs"]
+    render --> exp["Online experiment<br/>which-version questions + A/B pairs"]
     exp --> ana["analysis.py<br/>pre-registered rules"]
     ana --> sel["~4 properties<br/>to personalise"]
 ```
@@ -164,7 +164,7 @@ flowchart TD
     A[Consent and demographics] --> B[Questionnaires:<br/>trust in automation, affinity for technology]
     B --> C[Comprehension:<br/>clip stops, 'what will the car do next?']
     C --> D[Baseline clip + open question]
-    D --> E[Task A: does it matter? yes/no<br/>14 properties, one per page]
+    D --> E[Task A: which version, or don't mind?<br/>14 properties, one per page]
     E --> F[Task B: 17 A/B pairs<br/>6 tunable properties in 2 scenes each,<br/>2 categorical, 2 catch pairs,<br/>display vs no display]
     F --> H[Final comment, completion code]
 ```
@@ -183,8 +183,9 @@ flowchart TD
 4. **Open question (Task C):** a baseline clip, then "What should this display show, or show differently?"
    with ten examples to tick (the path, the next action, why, road users, danger, how sure it is, speed, distance,
    less information, something else) and a text box.
-5. **Importance (Task A):** the 14 properties one by one, one per page. The participant answers one question: "Does it matter
-   to you which of these two versions the car shows?" (yes / no). Each page has a large looping video of the property's two
+5. **Importance (Task A):** the 14 properties one by one, one per page. The participant answers one question: "Which version
+   would you like the car to show?" (the low version, the high version, or "I don't mind"). Choosing a version counts as
+   "it matters"; the share who do is the property's importance, and the version chosen gives its direction. Each page has a large looping video of the property's two
    levels side by side, so it is judged from what it looks like and not only from its name.
 6. **A/B pairs (Task B):** the same situation with a property at its low and high level (sides randomised): did you
    see a difference, which video shows the display they would rather have as a passenger (much prefer A, slightly prefer
@@ -202,7 +203,7 @@ planned sample size it can only find large effects.
 
 <table>
   <tr>
-    <td width="45%"><img src="docs/figures/screen_importance.jpg" alt="An importance page: one property, a video of its two levels and a yes/no question"></td>
+    <td width="45%"><img src="docs/figures/screen_importance.jpg" alt="An importance page: one property, a video of its two levels and the question which version the car should show"></td>
     <td width="55%"><img src="docs/figures/screen_pair.jpg" alt="An A/B pair: the same scene with and without the action message, and the questions below"></td>
   </tr>
   <tr>

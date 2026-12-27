@@ -150,6 +150,7 @@ def rows_to_records(rows: list[dict], attention_max_wrong: int) -> list[dict[str
                 record["wanted_info"] = dict(response)
             elif task == "importance":
                 record["importance"].append({"index": t["index"], "property": t["property"], "rating": t["rating"],
+                                             "preferred_level": t.get("preferred_level"),
                                              "rt_ms": _rt(t), "hidden": bool(t.get("hidden")),
                                              "replays": t.get("replays")})
             elif task == "ab":

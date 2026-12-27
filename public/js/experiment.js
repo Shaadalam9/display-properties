@@ -6,7 +6,7 @@
 // Timeline: preload -> full screen -> device check -> welcome and consent -> camera check ->
 // demographics -> questionnaires -> eye-tracker calibration -> comprehension clips ("what will
 // the car do next?") -> baseline video + open question with hints (Task C) -> importance
-// (Task A: does it matter? yes/no, one property per page) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
+// (Task A: which version, or I don't mind; one property per page) -> check of the eye tracker (calibrated again if needed) -> A/B video pairs
 // (Task B: each property in two scenes, catch pairs and one display vs no display pair) -> what
 // people want the display to show -> final comment -> finish page with the worker code.
 // Gaze is recorded on every video and importance page, from the first video to the last pair.
@@ -567,8 +567,8 @@ function buildTimeline(design, assigned_plan) {
     var tasks_start = timeline.length;
 
     // --- Task A and Task B trials, with the attention checks between them
-    // Task A: one property per page (the supervisor's request, 2026-12-15), with a yes/no question:
-    // does it matter which version the car shows? (Shadab, 2026-12-15)
+    // Task A: one property per page (the supervisor's request, 2026-12-15): which of the two versions
+    // would you like the car to show, or don't you mind? (Shadab, 2026-12-27; yes/no before)
     var rating_blocks = rating_plan.map(function(id, k) {
         var p = props[id];
         // a short looping example of the property (render_stimuli.py --previews): low on the
@@ -584,7 +584,8 @@ function buildTimeline(design, assigned_plan) {
             html: '<div class="rate-property"><h2>' + STUDY_TEXT.mattersTitle + ' (' + (k + 1) + ' of ' + rating_plan.length + ')</h2>' +
                 '<p class="trial-description"><strong>' + p.name + '.</strong> ' + p.description + '</p>' + example +
                 '<div class="questions"><p class="q">' + STUDY_TEXT.mattersQuestion + '</p>' +
-                choiceHtml('rating', STUDY_TEXT.mattersAnswers) +
+                // the two versions in the order they appear in the video (low left), then "I don't mind"
+                choiceHtml('choice', [['low', p.low], ['high', p.high], ['none', STUDY_TEXT.noPreference]]) +
                 '</div></div>',
             button_label: 'Continue',
             data: { task: 'importance', index: k, property: id },
@@ -595,7 +596,10 @@ function buildTimeline(design, assigned_plan) {
                 if (video) document.querySelector('#replay-row').appendChild(replayButton('Replay video', [video]));
             },
             on_finish: function(data) {
-                data.rating = Number(data.response.rating);
+                // which version the participant wants the car to show (low / high / none); rating 1 when
+                // they want one of them, 0 when they do not mind, as the yes/no answer before (Shadab, 2026-12-27)
+                data.preferred_level = data.response.choice;
+                data.rating = data.preferred_level === 'none' ? 0 : 1;
                 data.replays = replay_count;
                 markHidden(data);
             }

@@ -1,6 +1,6 @@
 {
  "study_id": "av_display_properties_pilot",
- "generated_at": "2026-12-23T22:59:51+00:00",
+ "generated_at": "2026-12-27T12:27:54+00:00",
  "properties": [
   {
    "id": "trajectory_alpha",
@@ -268,8 +268,9 @@
  "baseline_scene": "pedestrian_crossing",
  "importance": {
   "answers": [
-   "no",
-   "yes"
+   "low",
+   "high",
+   "none"
   ]
  },
  "ab": {

@@ -8,8 +8,8 @@ The steps mirror the study design:
    attention answers, implausibly fast importance answers, A/B pairs answered with the tab hidden
    too often. The analysis stops when the kept participants saw different versions of the
    design, unless ``design_versions`` names the version(s) to analyse.
-2. Task A (importance): each participant says once per property whether it matters to them
-   which version the car shows (yes 1, no 0); the property's importance (``rating``) is the share of
+2. Task A (importance): each participant chooses once per property which of the two versions the
+   car should show, or "I don't mind" (it matters: 1 when they choose a version, 0 when not); the property's importance (``rating``) is the share of
    yes over participants with a bootstrap CI.
 3. Task B (A/B pairs): each participant compares some properties, each in two scenes, with a
    graded answer (much prefer A .. equally good .. much prefer B). Per property: the share who noticed
@@ -208,6 +208,18 @@ def rating_individual(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
         given = {t["property"]: float(t["rating"]) for t in rec.get("importance", [])}
         rows[rec["pid"]] = {p: given.get(p, np.nan) for p in prop_ids}
     return pd.DataFrame.from_dict(rows, orient="index", columns=prop_ids)
+
+
+def part1_preference(records: list[dict], prop_ids: list[str]) -> pd.DataFrame:
+    """Per property, from the Task A answers: how many chose a version, and the share of them who
+    chose the high level (NaN for records from before the question named the versions)."""
+    chosen = {p: [] for p in prop_ids}
+    for rec in records:
+        for t in rec.get("importance", []):
+            if t.get("property") in chosen and t.get("preferred_level") in ("low", "high"):
+                chosen[t["property"]].append(t["preferred_level"] == "high")
+    return pd.DataFrame({"part1_choosers": {p: len(v) for p, v in chosen.items()},
+                         "part1_high_share": {p: float(np.mean(v)) if v else np.nan for p, v in chosen.items()}})
 
 
 def rating_summary(individual: pd.DataFrame, n_boot: int, seed: int) -> pd.DataFrame:
@@ -572,6 +584,7 @@ def analyse(records: list[dict], properties: list[dict], config: dict,
     summary = rating_summary(individual, config["bootstrap_samples"], config["bootstrap_seed"])
     skip_cvd = ({p["id"] for p in properties if p.get("colour_dependent") and not p.get("keep_colour_vision_deficiency")}
                 if config.get("colour_properties_without_cvd") else set())
+    summary = summary.join(part1_preference(kept, prop_ids))
     summary = summary.join(ab_summary(kept, prop_ids, skip_cvd))
     summary = summary.join(comprehension_summary(kept, prop_ids))
     summary = summary.join(preference_by_score(kept, prop_ids, questionnaires))

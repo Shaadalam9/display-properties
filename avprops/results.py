@@ -81,7 +81,7 @@ def _save(fig, folder: Path, name: str, height: int) -> None:
     Chrome browser, so a failure there is reported and the HTML is still written."""
     folder.mkdir(parents=True, exist_ok=True)
     fig.update_layout(template="simple_white", height=height, width=900, margin=dict(l=10, r=10, t=40, b=10),
-                      font=dict(family="Linux Libertine, Libertinus Serif, Times New Roman, serif", size=13))
+                      font=dict(family="Linux Libertine, Libertinus Serif, Times New Roman, serif", size=16))
     fig.write_html(folder / f"{name}.html", include_plotlyjs=True)
     try:
         fig.write_image(folder / f"{name}.pdf")
@@ -253,8 +253,8 @@ def wanted_figure(wanted: pd.DataFrame, labels: dict[str, str]):
     for column, colour in (("no", "#d7301f"), ("maybe", "#fdbb84"), ("yes", "#9ecae1"), ("always", "#08519c")):
         fig.add_trace(go.Bar(x=w[column], y=names, orientation="h", name=column.replace("always", "yes, all the time"),
                              marker_color=colour, hovertemplate="%{y}: %{x:.0%}<extra></extra>"))
-    fig.update_layout(barmode="stack", legend=dict(orientation="h", y=-0.1))
-    fig.update_xaxes(tickformat=".0%", range=[0, 1])
+    fig.update_layout(barmode="stack", legend=dict(orientation="h", y=-0.25, traceorder="normal"))
+    fig.update_xaxes(tickformat=".0%", range=[0, 1.001])
     return fig
 
 
@@ -332,7 +332,7 @@ def write_results(result: dict, config: dict, out: Path, wanted_labels: dict[str
         _save(subgroups_figure(result["subgroups"], summary), figures, "subgroups", 140 + 28 * n)
     if len(result["wanted_info"]):
         _save(wanted_figure(result["wanted_info"], wanted_labels or {}), figures, "wanted_info",
-              120 + 30 * len(result["wanted_info"]))
+              max(320, 160 + 30 * len(result["wanted_info"])))
     if len(result["gaze"]):
         _save(gaze_figure(result["gaze"], summary), figures, "gaze", 120 + 28 * len(result["gaze"]))
     else:

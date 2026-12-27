@@ -113,7 +113,7 @@ var STUDY_TEXT = {
         ['road_users', 'The pedestrians and vehicles the car has seen'],
         ['road_user_paths', 'Where other road users are going'],
         ['danger', 'Warnings about road users that could become dangerous'],
-        ['confidence', 'How sure the car is'],
+        ['confidence', 'How sure the car is about what it sees'],
         ['speed', 'Speed and speed limit'],
         ['traffic_signs', 'Traffic lights and signs the car has seen'],
         ['route', 'The route and the arrival time']

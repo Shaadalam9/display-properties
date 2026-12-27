@@ -1,10 +1,10 @@
 # Which visual properties matter in AV explanation displays
 
 A crowdsourced study to decide which visual properties of an automated-vehicle (AV) explanation display are worth
-personalising. Participants watch real dashcam clips with an explanation display drawn on top, rank the display's
-properties and compare clips that differ in one property. A pre-registered rule then selects up to four properties on
-which people hold stable, different preferences, and fixed values for everything else. A follow-up preference
-optimisation tunes only those.
+personalising. Participants watch real dashcam clips with an explanation display drawn on top. For each of 14 display
+properties they choose the version they prefer (or say they don't mind), and they then compare pairs of clips that
+differ in one property. A pre-registered rule selects up to four properties on which people hold stable, different
+preferences, and fixes everything else. A follow-up preference optimisation tunes only those.
 
 <p align="center">
   <img src="docs/figures/display.gif" width="640" alt="The default display in Valencia: the planned path on the road and markers above the pedestrians the car reacts to">
@@ -15,10 +15,28 @@ optimisation tunes only those.
 The crowdsourcing setup follows [bazilinskyy/ehmi-vehicles](https://github.com/bazilinskyy/ehmi-vehicles): a
 [jsPsych](https://www.jspsych.org) 8 experiment served by Node.js (Express), with the analysis in Python.
 
-**Contents:** [How it works](#how-it-works) · [The properties](#the-properties) · [The scenes](#the-scenes) ·
-[What participants do](#what-participants-do) · [Making the stimuli](#making-the-stimuli) ·
+**Contents:** [Quick start](#quick-start) · [How it works](#how-it-works) · [The properties](#the-properties) ·
+[The scenes](#the-scenes) · [What participants do](#what-participants-do) · [Making the stimuli](#making-the-stimuli) ·
 [Running the experiment](#running-the-experiment) · [Analysis](#analysis) · [Data and privacy](#data-and-privacy) ·
-[Repository layout](#repository-layout) · [Footage](#footage)
+[Repository layout](#repository-layout) · [Footage](#footage) · [License](#license)
+
+## Quick start
+
+Requirements: Node.js 22, Python 3.12 and [`uv`](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/Shaadalam9/display-properties.git
+cd display-properties
+npm install && uv sync
+
+uv run pytest                                            # all tests, including the front end in a headless browser
+uv run python simulate.py --n 150                        # synthetic participants with a known ground truth
+uv run python analysis.py --data data/simulated/entries.jsonl --out _output/simulated
+npm start                                                # the experiment at http://localhost:3000/?debug=true
+```
+
+The video clips are not in this repository (third-party footage, see [Footage](#footage)), so a fresh clone runs the
+experiment without videos; [Making the stimuli](#making-the-stimuli) describes how they are produced.
 
 ## How it works
 
@@ -40,8 +58,8 @@ flowchart LR
 3. A perception pipeline extracts, per frame, the road users, the car's planned path, distances and the camera
    calibration. The renderer draws the display from that geometry, once per property level, so the two clips of a
    pair differ in that one property only.
-4. Participants say for each property whether it matters to them and compare A/B clips; the analysis applies the selection
-   rules.
+4. Participants choose, for each property, the version they prefer or that they don't mind, and compare A/B clips;
+   the analysis applies the selection rules.
 
 ## The properties
 
@@ -95,32 +113,29 @@ videos instead.
 |---|---|---|
 | **Background dimming**<br>`background_dim_alpha` | Whether the background is darkened, so that the path and the road users stand out.<br><br>Low: Not darkened<br>High: Darkened | <img src="docs/figures/properties/background_dim_alpha.gif" width="420" alt="Background dimming: Not darkened vs Darkened"> |
 
-**Colour**
-
-| Property | What changes | Low (left) vs high (right) |
-|---|---|---|
-
 Eight of the properties are tunable (continuous: path visibility, width and length, highlight
 strength, marker size, background dimming; ordinal: explanation text, confidence bar) and can be selected for
 the optimisation. The other six are categorical (on/off or a choice between styles) and are settled by the majority
 preference. Each is tested at two levels, so the study shows whether a property is worth tuning, not where within its
 range people's preferences lie.
 
-Three of these are parameters of the follow-up preference study (highlight strength, path visibility and background
-dimming; its fourth, the colour palette, is not tested here), with ranges inside that study's (the lowest path
-visibility and highlight strength are raised so that both can still be seen on the footage), so that study's choice of parameters can be checked
-against what participants rank here.
+Three of these are also parameters of the follow-up preference study: highlight strength, path visibility and
+background dimming (its fourth, the colour palette, is not tested here). Their ranges lie inside that study's, with
+the lowest path visibility and highlight strength raised so that both stay visible on the footage. This lets that
+study's choice of parameters be checked against the preferences found here.
 
-Not in the study: distance labels, a status panel and the panel position are kept as reserves; placement, audio,
-when the display is shown (always around the event), path certainty colour (the path in a recorded clip is known exactly), colour palette (too many things change at once to judge in one question), on-demand display, explanation timing, path shape and text size are fixed or excluded, with the reason in
-`properties.json`.
+**Not in the study.** Distance labels, a status panel and the panel position are kept as reserves. Placement, audio,
+when the display is shown (always around the event), path certainty colour (the path in a recorded clip is known
+exactly), colour palette (too many things change at once to judge in one question), on-demand display, explanation
+timing, path shape and text size are fixed or excluded. `properties.json` gives the reason for each.
 
 ## The scenes
 
 Twenty 14-second scenes: one calm and one risky stretch from each of nine cities on five continents (Mexico City
 calm only: its risky clip has a cut in the footage and was dropped), plus three earlier scenes from the USA and Egypt.
-Kigali (Rwanda) was added on 2026-12-07 so that Sub-Saharan Africa has a clip country and a campaign (Mark Colley). Each scene records its country (to compare clips from a participant's own country with
-clips from elsewhere) and its criticality (to compare calm and risky situations).
+Kigali (Rwanda) was added so that Sub-Saharan Africa has both a clip country and a recruitment campaign. Each scene
+records its country (to compare clips from a participant's own country with clips from elsewhere) and its criticality
+(to compare calm and risky situations).
 
 <p align="center">
   <img src="docs/figures/scenes.jpg" alt="A frame of each of the scenes during its event, with the default display">
@@ -162,11 +177,13 @@ The study takes about 30 minutes, on a computer (phones, tablets and screens bel
 ```mermaid
 flowchart TD
     A[Consent and demographics] --> B[Questionnaires:<br/>trust in automation, affinity for technology]
-    B --> C[Comprehension:<br/>clip stops, 'what will the car do next?']
+    B --> K[Eye-tracker calibration]
+    K --> C[Comprehension:<br/>clip stops, 'what will the car do next?']
     C --> D[Baseline clip + open question]
     D --> E[Task A: which version, or don't mind?<br/>14 properties, one per page]
     E --> F[Task B: 17 A/B pairs<br/>6 tunable properties in 2 scenes each,<br/>2 categorical, 2 catch pairs,<br/>display vs no display]
-    F --> H[Final comment, completion code]
+    F --> G[Wanted information:<br/>10 kinds of information, no to all the time]
+    G --> H[Final comment, completion code]
 ```
 
 1. **Consent and demographics:** age, nationality and country of residence, gender, driving licence, car use,
@@ -183,18 +200,23 @@ flowchart TD
 4. **Open question (Task C):** a baseline clip, then "What should this display show, or show differently?"
    with ten examples to tick (the path, the next action, why, road users, danger, how sure it is, speed, distance,
    less information, something else) and a text box.
-5. **Importance (Task A):** the 14 properties one by one, one per page. The participant answers one question: "Which version
-   would you like the car to show?" (the low version, the high version, or "I don't mind"). Choosing a version counts as
-   "it matters"; the share who do is the property's importance, and the version chosen gives its direction. Each page has a large looping video of the property's two
-   levels side by side, so it is judged from what it looks like and not only from its name.
+5. **Importance (Task A):** the 14 properties one by one, one per page. Each page shows a large looping video of the
+   property's two levels side by side, so that it is judged by what it looks like and not only by its name, and asks
+   one question: "Which version would you like the car to show?" (the low version, the high version, or "I don't
+   mind"). Choosing a version counts as "it matters": the share who do is the property's importance, and the version
+   chosen gives the direction of the preference.
 6. **A/B pairs (Task B):** the same situation with a property at its low and high level (sides randomised): did you
    see a difference, which video shows the display they would rather have as a passenger (much prefer A, slightly prefer
-   A, equally good, slightly prefer B, much prefer B), and how much does the difference matter (1–7). Each participant compares 6 of the 8 tunable properties,
+   A, equally good, slightly prefer B, much prefer B), and how much the difference matters (1–7). Each participant
+   compares 6 of the 8 tunable properties,
    **each in two different scenes**, so that their two answers show whether they hold a stable preference or do not
    care; and 2 of the 6 categorical properties in one scene. Mixed in: **2 catch pairs** with the same clip on both
    sides (reporting a difference there is a false alarm) and the display vs the same clip without a display.
    "Continue" works only once the clips have played through (`ab_min_view_s`, 14 s).
-7. Six attention checks between the trials, one about the videos themselves; three wrong answers end the study, with a
+7. **Wanted information:** whether the display should show ten kinds of information (the path, the next action,
+   why, road users, where they are going, warnings, how sure the car is about what it sees, speed, traffic lights and
+   signs, the route), each answered no, maybe, yes or yes, all the time.
+8. Six attention checks between the trials, one about the videos themselves; three wrong answers end the study, with a
    partial payment.
 
 The importance questions always come before the A/B pairs, so they may shape how the pairs are judged; this is a limitation
@@ -278,7 +300,7 @@ uv run python make_design.py                             # uses the check to pic
 uv run python make_figures.py                            # the figures in this README
 ```
 
-**The rendered files.** `public/stimuli/` (not in git) has 19 folders: one per scene (18) and `previews/`.
+**The rendered files.** `public/stimuli/` (not in git) has 21 folders: one per scene (20) and `previews/`.
 
 ```
 public/stimuli/
@@ -392,12 +414,13 @@ Outputs go to `_output/` (not in git, as they hold personal data):
 * `participants.csv`: every participant: finished, attention answers, questionnaire scores, false alarms in the catch
   pairs, whether they preferred no display, comprehension, excluded and why. IP addresses appear only as placeholders
   (0.0.0.1, 0.0.0.2, ...).
-* `summary.csv`: per property its type, the share of participants to whom it matters with bootstrap CI, noticing (raw and minus the false-alarm
-  rate), the preference split (high, low, none) and majority, importance, the heterogeneity H, the score, the
+* `summary.csv`: per property its type, the share of participants to whom it matters with bootstrap CI, the share
+  who chose the high level in Task A (`part1_high_share`), noticing (raw and minus the false-alarm rate), the preference split (high, low, none) and majority, importance, the heterogeneity H, the score, the
   probability of being selected, comprehension after the low vs the high clip (Fisher's exact test), the correlation
   of choosing the high level with each questionnaire score, and its status.
 * `subgroups.csv`: per property, noticing and preference in calm vs risky scenes, in clips from the participant's own
   country vs elsewhere, and (colour-dependent properties) with vs without a colour vision deficiency.
+* `wanted_info.csv`: per kind of information, how many want the display to show it.
 * `open_answers.csv` (for thematic coding of Task C) and `report.md`, with the selected properties and where every
   other one stopped.
 
@@ -509,8 +532,7 @@ them they are skipped. After a deliberate change to the experiment, record a new
   the records of the participants the original analysis kept (`avprops/publish.py`, `load_public`) and gives the same
   N and results; a test checks this.
 
-* The participant information sheet and consent are in `public/js/study-text.js`; fill in its placeholders (contact
-  details, withdrawal date) before the pilot.
+* The participant information sheet and consent text are in `public/js/study-text.js`.
 
 ## Repository layout
 
